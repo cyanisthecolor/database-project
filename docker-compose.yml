@@ -1,0 +1,50 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: ecom-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ecommerce123
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci --local-infile=1
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql:/docker-entrypoint-initdb.d:ro
+
+  mongodb:
+    image: mongo:7.0
+    container_name: ecom-mongodb
+    environment:
+      MONGO_INITDB_DATABASE: ecommerce
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+      - ./mongodb:/docker-entrypoint-initdb.d:ro
+
+  redis:
+    image: redis:7.2
+    container_name: ecom-redis
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  neo4j:
+    image: neo4j:5.26-community
+    container_name: ecom-neo4j
+    environment:
+      NEO4J_AUTH: neo4j/ecommerce123
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    volumes:
+      - neo4j_data:/data
+      - ./data/neo4j_import:/import
+
+volumes:
+  mysql_data:
+  mongo_data:
+  redis_data:
+  neo4j_data:
