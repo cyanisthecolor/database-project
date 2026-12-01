@@ -8,16 +8,28 @@ carts, sessions and stock are protected by having no TTL or by being re-hydrated
 
 | Key pattern | Type | Fields / members | TTL | Written by | Source of truth |
 |---|---|---|---|---|---|
-| `session:{session_id}` | HASH | `user_id, device, user_agent, created_at, last_seen, cart_id` | 30 days, sliding (refreshed on each request) | login / every request | Redis (sessions are ephemeral) |
-| `user:{user_id}:sessions` | SET | session ids of all devices currently signed in | 30 days | login / logout | Redis |
+| `session:{sha256(token)}` | HASH | `user_id, session_id, device, created_at, last_seen` | 30 days, sliding (refreshed on each request) | login / every request | Redis (sessions are ephemeral) |
+| `user:{user_id}:sessions` | SET | session-key digests of all devices currently signed in | 30 days | login / logout | Redis |
 | `user:{user_id}:cart` | STRING | `cart_id` of the user's single active cart | none | first add-to-cart | MySQL `carts` |
-| `cart:{cart_id}` | HASH | `user_id, status, created_device, last_device, created_at, updated_at` | none (deleted on checkout) | cart service | write-behind to MySQL `carts` |
+| `cart:{cart_id}` | HASH | `user_id, status, created_device, last_device, revision, created_at, updated_at` | none (deleted on checkout) | cart service | write-behind to MySQL `carts` |
 | `cart:{cart_id}:items` | HASH | field `variant_id` → JSON `{"product_id","qty","unit_price"}` | none | cart service | write-behind to MySQL `cart_items` |
 | `carts:active` | ZSET | member `cart_id`, score = `updated_at` (epoch s) | none | cart service | derived |
 | `stock:{variant_id}` | STRING (int) | units available = on_hand − reserved | none | outbox relay from MySQL `inventory` | MySQL `inventory` |
 | `product:views` | ZSET | member `product_id`, score = total page views | none | event collector (`ZINCRBY`) | MongoDB `events` (rebuildable) |
 | `user:{user_id}:recent` | ZSET | member `product_id`, score = last view (epoch ms); capped at 20 | 180 days | event collector | MongoDB `events` |
 | `product:{product_id}` | HASH | `name, category, price, thumbnail` (product card) | 1 h (cache-aside) | read path on miss | MongoDB `products` / MySQL |
+
+## Session tokens
+The browser keeps a random 256-bit token in an HttpOnly, Secure cookie. Redis stores only its SHA-256
+digest as the key, so anyone who can read Redis (a backup, a debugging session) cannot reuse a
+session. `session_id` inside the hash is a separate public id that behaviour events refer to.
+
+## Cart revisions
+Every cart change increments `revision` (in Redis and in MySQL `carts.revision`). Writes go through
+`redis/cart_refresh.lua`, which refuses a write whose revision is lower than the one Redis holds, so a
+late write from a second device, or a rehydration from an older MySQL copy, can never overwrite a
+newer cart. The write-behind worker uses the same rule in MySQL:
+`UPDATE carts SET ..., revision = ? WHERE cart_id = ? AND revision < ?`.
 
 ## Cross-device cart
 The cart is keyed by **user**, not by device or session. Any session on any device
@@ -27,12 +39,10 @@ user cart at login (`HINCRBY` quantities, capped by `stock:{variant_id}`).
 
 ## Typical commands
 ```
-# add to cart (atomic with MULTI/EXEC)
-MULTI
-HSET  cart:330412:items 77345 '{"product_id":6,"qty":1,"unit_price":"89.99"}'
-HSET  cart:330412 last_device laptop updated_at 1764525600
-ZADD  carts:active 1764525600 330412
-EXEC
+# write a cart (skipped if Redis already holds a newer revision); returns 1 if written, 0 if skipped
+EVALSHA <sha of cart_refresh.lua> 3 cart:316494 cart:316494:items carts:active \
+        5 316494 1796084340 '{"user_id":4271,"status":"active","last_device":"laptop"}' \
+        '{"77345":{"product_id":6,"qty":1,"unit_price":"89.99"}}'
 # real-time stock counter shown on the product page
 GET stock:77345
 # record a product view (event collector)

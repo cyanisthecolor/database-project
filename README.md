@@ -23,10 +23,11 @@ The same identifiers (user_id, product_id, variant_id, order_id, cart_id, catego
 | ERD (crow's foot notation) | `docs/img/erd.png`, `docs/img/erd.svg` |
 | Data flow diagram | `docs/img/dataflow.png`, `docs/img/dataflow.svg` |
 | Graph model diagram | `docs/img/graph_model.png`, `docs/img/graph_model.svg` |
-| Relational schema (SQL DDL) | `mysql/schema.sql` |
-| Document structures (MongoDB JSON Schema validators) | `mongodb/validators.json` |
-| Key-value structures (Redis key patterns, types, TTLs, commands) | `redis/key_design.md` |
-| Graph model (Neo4j constraints and load statements) | `graph/model.cypher` |
+| Relational schema (SQL DDL, 22 tables) | `mysql/schema.sql` |
+| Revision log | `docs/Revision_Log.docx` |
+| Document structures (MongoDB validators and integrity indexes) | `mongodb/collections.js` (runnable), generated from `mongodb/validators.json` |
+| Key-value structures (Redis key patterns, types, TTLs, commands) | `redis/key_design.md`, `redis/cart_refresh.lua` (stale-write guard for carts) |
+| Graph model (Neo4j) | `graph/constraints.cypher`, `graph/model.cypher` (nodes, relationships, load statements) |
 
 ## Creating the schemas
 
@@ -34,29 +35,39 @@ The same identifiers (user_id, product_id, variant_id, order_id, cart_id, catego
 ```
 mysql -u root -p < mysql/schema.sql
 ```
-Creates the `ecommerce` database with all tables, primary/foreign/unique keys, CHECK constraints,
-the generated column `inventory.quantity_available`, the outbox table and the trigger that keeps
-`users.order_count` / `users.last_order_at` up to date.
+Creates the `ecommerce` database: 22 tables with primary/foreign/unique keys, CHECK constraints,
+the outbox table, the trigger that keeps `users.order_count` / `users.last_order_at` up to date, and:
+- `inventory.quantity_available`, a generated column so low-stock queries can use an index;
+- `carts.revision` and a UNIQUE key on the generated `carts.active_user_id` (one active cart per user);
+- `payments.idempotency_key` (UNIQUE), so a retried charge cannot charge twice;
+- `order_items.item_description`, a snapshot of name/size/color at purchase time;
+- `tax_rates`, which every address's state must exist in.
+
+Check: `SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='ecommerce';` returns 22.
 
 ### MongoDB 7.0
-In mongosh, create the two collections with their validators from `mongodb/validators.json`:
 ```
-use ecommerce
-const v = JSON.parse(fs.readFileSync("mongodb/validators.json", "utf8"))
-db.createCollection("products", { validator: { $jsonSchema: v.products } })
-db.createCollection("events",   { validator: { $jsonSchema: v.events } })
+mongosh mongodb://localhost:27017 mongodb/collections.js
 ```
+Creates `products` and `events` with their validators, plus two unique indexes: `variants.variant_id`
+(a variant belongs to one product) and `event_id` (a re-sent event is rejected, not counted twice).
 
 ### Redis
 Redis has no schema to create. `redis/key_design.md` documents every key pattern, its data type,
-its TTL, which database holds the source of truth, and the commands used. Recommended settings:
-`appendonly yes`, `appendfsync everysec`, `maxmemory-policy volatile-lru`.
+its TTL, which database holds the source of truth, and the commands used. Session keys are the SHA-256
+digest of the session token, and every cart write goes through `redis/cart_refresh.lua`, which ignores
+a write older than the cached revision. Recommended settings: `appendonly yes`,
+`appendfsync everysec`, `maxmemory-policy volatile-lru`.
 
 ### Neo4j 5
-Run the six `CREATE CONSTRAINT` statements at the top of the constraints section of
-`graph/model.cypher` in Neo4j Browser or cypher-shell. The `UNWIND $rows ...` statements below
-them are the parameterized load statements for the graph (they need a `$rows` parameter).
+```
+cypher-shell -u neo4j -p <password> < graph/constraints.cypher
+```
+Creates 6 uniqueness constraints (each also creates an index). `SHOW CONSTRAINTS` should list them.
+`graph/model.cypher` documents the nodes, relationships and properties and contains the
+parameterized `UNWIND $rows ...` load statements.
 
 ## Security note
 No card numbers are stored anywhere in the design. `payment_methods` keeps only the payment
-provider's token, the card brand, the last 4 digits and the expiry date.
+provider's token, the card brand, the last 4 digits and the expiry date. Payment requests carry a
+unique idempotency key, and Redis never stores raw session tokens.

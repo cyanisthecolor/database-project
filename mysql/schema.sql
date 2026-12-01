@@ -34,6 +34,14 @@ CREATE TABLE users (
     UNIQUE KEY uq_users_email (email)
 ) ENGINE=InnoDB;
 
+-- Sales-tax rate per state, kept as reference data instead of being hard-coded in the application
+CREATE TABLE tax_rates (
+    state           CHAR(2)        NOT NULL,
+    tax_rate        DECIMAL(6,5)   NOT NULL,
+    PRIMARY KEY (state),
+    CONSTRAINT chk_tax_rate CHECK (tax_rate >= 0 AND tax_rate < 1)
+) ENGINE=InnoDB;
+
 CREATE TABLE addresses (
     address_id      INT UNSIGNED      NOT NULL AUTO_INCREMENT,
     user_id         INT UNSIGNED      NOT NULL,
@@ -41,12 +49,13 @@ CREATE TABLE addresses (
     line1           VARCHAR(120)      NOT NULL,
     line2           VARCHAR(120)      NULL,
     city            VARCHAR(80)       NOT NULL,
-    state           VARCHAR(40)       NOT NULL,
+    state           CHAR(2)           NOT NULL,
     postal_code     VARCHAR(12)       NOT NULL,
     country         CHAR(2)           NOT NULL DEFAULT 'US',
     is_default      BOOLEAN           NOT NULL DEFAULT FALSE,
     PRIMARY KEY (address_id),
-    CONSTRAINT fk_addresses_user FOREIGN KEY (user_id) REFERENCES users(user_id)
+    CONSTRAINT fk_addresses_user  FOREIGN KEY (user_id) REFERENCES users(user_id),
+    CONSTRAINT fk_addresses_state FOREIGN KEY (state)   REFERENCES tax_rates(state)
 ) ENGINE=InnoDB;
 
 -- Payment instruments: tokens from the payment provider ONLY.
@@ -168,9 +177,13 @@ CREATE TABLE carts (
     status              ENUM('active','converted','abandoned') NOT NULL,
     created_device      ENUM('desktop','laptop','tablet','mobile') NOT NULL,
     last_device         ENUM('desktop','laptop','tablet','mobile') NOT NULL,
+    revision            INT UNSIGNED   NOT NULL DEFAULT 0,  -- +1 on every cart change; stale writes are ignored
     created_at          DATETIME       NOT NULL,
     updated_at          DATETIME       NOT NULL,
+    -- NULL unless the cart is active, so the UNIQUE key allows one active cart per user
+    active_user_id      INT UNSIGNED AS (IF(status = 'active', user_id, NULL)) STORED,
     PRIMARY KEY (cart_id),
+    UNIQUE KEY uq_one_active_cart (active_user_id),
     CONSTRAINT fk_carts_user FOREIGN KEY (user_id) REFERENCES users(user_id)
 ) ENGINE=InnoDB;
 
@@ -220,6 +233,7 @@ CREATE TABLE order_items (
     order_id       BIGINT UNSIGNED NOT NULL,
     variant_id     INT UNSIGNED    NOT NULL,
     product_id     INT UNSIGNED    NOT NULL,               -- copied from variant (immutable), saves a join
+    item_description VARCHAR(200)  NOT NULL,               -- name/size/colour as shown at purchase time
     quantity       SMALLINT UNSIGNED NOT NULL,
     unit_price     DECIMAL(10,2)   NOT NULL,               -- price actually charged
     line_total     DECIMAL(10,2)   NOT NULL,
@@ -237,9 +251,11 @@ CREATE TABLE payments (
     amount             DECIMAL(10,2)  NOT NULL,
     currency           CHAR(3)        NOT NULL DEFAULT 'USD',
     status             ENUM('authorized','captured','failed','refunded','partially_refunded') NOT NULL,
+    idempotency_key    CHAR(36)       NOT NULL,            -- sent with the charge request; a retry cannot charge twice
     provider_txn_id    VARCHAR(64)    NOT NULL,            -- provider charge/intent id, not card data
     created_at         DATETIME       NOT NULL,
     PRIMARY KEY (payment_id),
+    UNIQUE KEY uq_payments_idempotency (idempotency_key),
     UNIQUE KEY uq_payments_txn (provider_txn_id),
     CONSTRAINT fk_payments_order FOREIGN KEY (order_id) REFERENCES orders(order_id),
     CONSTRAINT fk_payments_pm    FOREIGN KEY (payment_method_id) REFERENCES payment_methods(payment_method_id)
