@@ -71,3 +71,49 @@ parameterized `UNWIND $rows ...` load statements.
 No card numbers are stored anywhere in the design. `payment_methods` keeps only the payment
 provider's token, the card brand, the last 4 digits and the expiry date. Payment requests carry a
 unique idempotency key, and Redis never stores raw session tokens.
+
+## Running everything locally
+
+### 1. Start the databases
+
+```bash
+docker compose up -d
+```
+
+MySQL runs `mysql/schema.sql` and MongoDB runs `mongodb/collections.js` on first start. To start over: `docker compose down -v`.
+
+| Store | Connection | Credentials |
+|---|---|---|
+| MySQL | `localhost:3306`, database `ecommerce` | `root` / `ecommerce123` |
+| MongoDB | `mongodb://localhost:27017/ecommerce` | none |
+| Redis | `localhost:6379` | none |
+| Neo4j | `bolt://localhost:7687`, browser http://localhost:7474 | `neo4j` / `ecommerce123` |
+
+### 2. Load the data
+
+All commands run from the repo root. Both of us must use the same dataset date:
+
+```bash
+pip install -r requirements.txt
+export ECOM_AS_OF=2026-12-01          # PowerShell: $env:ECOM_AS_OF = "2026-12-01"
+python -m generator.catalog           # reference data, 5,000 products, ~23k variants + inventory, Redis stock
+python -m generator.events            # ~560k view/click/search events, Redis product:views + user:{id}:recent
+```
+
+`shared/config.py` holds the ID rules (Sarah is user 1, product IDs grouped by category, `variant_id = product_id * 100 + k`). `shared/sarah_fixture.py` holds Sarah's fixed history; `python shared/sarah_fixture.py` prints the results her queries should return.
+
+### 3. Run the queries
+
+```bash
+python -m queries.q1_q6               # tasks 1-6, median of 3 runs each
+python -m queries.q1_q6 --explain     # plus execution plans
+```
+
+| Task | Store(s) |
+|---|---|
+| Q1 fashion products with attributes | MongoDB |
+| Q2 Sarah's last five viewed products (6 months) | Redis, names from MongoDB; cross-checked against the MongoDB event log |
+| Q3 variants with fewer than 5 units available | MySQL |
+| Q4 fashion in blue or size L, in stock | MongoDB + Redis stock counters |
+| Q5 views per product page | MongoDB aggregation; Redis `product:views` as the fast path |
+| Q6 Sarah's searches by frequency and time of day (30 days) | MongoDB, Sarah's timezone from MySQL |
