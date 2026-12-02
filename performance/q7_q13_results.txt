@@ -1,0 +1,116 @@
+﻿'now' = 2026-12-01T06:00:00+00:00 (start of ECOM_AS_OF day)
+
+=== Q7 active carts (Redis live carts): 400 carts  (median of 3: 8.9 ms)
+    {"cart_id": 251206, "user_id": 773, "last_device": "mobile", "updated_at": "2026-12-01 05:40:00", "line_items": 1, "units": 1, "total": "154.99"}
+    {"cart_id": 251168, "user_id": 4965, "last_device": "tablet", "updated_at": "2026-12-01 05:20:00", "line_items": 1, "units": 1, "total": "168.99"}
+    {"cart_id": 251188, "user_id": 5179, "last_device": "desktop", "updated_at": "2026-12-01 05:18:00", "line_items": 2, "units": 2, "total": "297.66"}
+    {"cart_id": 251017, "user_id": 7064, "last_device": "tablet", "updated_at": "2026-12-01 05:18:00", "line_items": 1, "units": 2, "total": "289.98"}
+    {"cart_id": 251380, "user_id": 116, "last_device": "laptop", "updated_at": "2026-12-01 04:56:00", "line_items": 2, "units": 3, "total": "233.97"}
+    ... 395 more rows
+    Sarah's cart: [{'cart_id': 8, 'user_id': 1, 'last_device': 'tablet', 'updated_at': datetime.datetime(2026, 12, 1, 3, 10), 'line_items': 2, 'units': 2, 'total': Decimal('88.50')}]
+    MySQL durable copy: 34.2 ms, same carts/devices/units/totals: True
+-> Sort: c.updated_at DESC, c.cart_id  (actual time=37.2..37.2 rows=400 loops=1)
+    -> Table scan on <temporary>  (actual time=37.1..37.2 rows=400 loops=1)
+        -> Aggregate using temporary table  (actual time=37.1..37.1 rows=400 loops=1)
+            -> Nested loop inner join  (cost=121099 rows=128866) (actual time=0.354..36.6 rows=603 loops=1)
+                -> Filter: (c.`status` = 'active')  (cost=25207 rows=83304) (actual time=0.338..36.2 rows=400 loops=1)
+                    -> Table scan on c  (cost=25207 rows=249912) (actual time=0.335..27.9 rows=250407 loops=1)
+                -> Index lookup on ci using PRIMARY (cart_id=c.cart_id)  (cost=0.996 rows=1.55) (actual time=747e-6..991e-6 rows=1.51 loops=400)
+
+
+=== Q8 Sarah's orders: 6 orders  (median of 3: 1.3 ms)
+    order 6 2026-11-29 shipped            pay=bank_account (Chase ending 6789)  ship=Standard (USPS)  total=63.37  shipment=in_transit USSARAH000006
+        1 x Stoneware Mug Set (4) / speckled white @ 32.00 = 32.00
+        1 x Cedar Scented Candle / amber @ 22.00 = 22.00
+    order 5 2026-11-01 partially_returned pay=credit_card (visa ending 4242)  ship=Two-Day (UPS)  total=377.95  shipment=delivered UPSARAH000005
+        1 x AeroSound Pro Wireless ANC Headphones / midnight black @ 199.99 = 199.99
+        1 x Linen Summer Midi Dress / aqua blue / S @ 79.00 = 79.00
+        1 x Ripple Glaze Ceramic Vase / sage green @ 64.50 = 64.50
+    order 4 2026-09-04 delivered          pay=credit_card (visa ending 4242)  ship=Standard (USPS)  total=53.80  shipment=delivered USSARAH000004
+        1 x Canvas Weekend Tote / natural @ 45.00 = 45.00
+    order 3 2026-06-24 delivered          pay=bank_account (Chase ending 6789)  ship=Standard (USPS)  total=140.93  shipment=delivered USSARAH000003
+        2 x Linen Throw Pillow / oat @ 34.00 = 68.00
+        1 x Pour-Over Coffee Set / clear @ 59.00 = 59.00
+    order 2 2026-03-31 partially_returned pay=credit_card (visa ending 4242)  ship=Two-Day (UPS)  total=124.54  shipment=delivered UPSARAH000002
+        1 x PulseBuds Mini Earbuds / white @ 79.99 = 79.99
+        1 x Slim Phone Case / clear @ 25.00 = 25.00
+    order 1 2026-01-15 delivered          pay=credit_card (visa ending 4242)  ship=Standard (USPS)  total=76.65  shipment=delivered USSARAH000001
+        2 x Cotton Crew T-Shirt / navy / L @ 24.00 = 48.00
+        1 x The Quiet Garden (Paperback) @ 18.50 = 18.50
+-> Sort: o.placed_at DESC, oi.order_item_id  (actual time=0.0656..0.0665 rows=12 loops=1)
+    -> Stream results  (cost=11.7 rows=9.45) (actual time=0.0253..0.0562 rows=12 loops=1)
+        -> Nested loop inner join  (cost=11.7 rows=9.45) (actual time=0.0203..0.0437 rows=12 loops=1)
+            -> Nested loop left join  (cost=8.43 rows=6.09) (actual time=0.0173..0.0307 rows=6 loops=1)
+                -> Nested loop inner join  (cost=6.3 rows=6) (actual time=0.0141..0.0195 rows=6 loops=1)
+                    -> Nested loop inner join  (cost=4.2 rows=6) (actual time=0.0125..0.0156 rows=6 loops=1)
+                        -> Index lookup on o using fk_orders_user (user_id=1)  (cost=2.1 rows=6) (actual time=0.00955..0.0101 rows=6 loops=1)
+                        -> Single-row index lookup on so using PRIMARY (shipping_option_id=o.shipping_option_id)  (cost=0.267 rows=1) (actual time=665e-6..683e-6 rows=1 loops=6)
+                    -> Single-row index lookup on pm using PRIMARY (payment_method_id=o.payment_method_id)  (cost=0.267 rows=1) (actual time=505e-6..523e-6 rows=1 loops=6)
+                -> Index lookup on s using fk_shipments_order (order_id=o.order_id)  (cost=0.271 rows=1.01) (actual time=0.00157..0.00174 rows=1 loops=6)
+            -> Index lookup on oi using fk_oi_order (order_id=o.order_id)  (cost=0.413 rows=1.55) (actual time=0.0015..0.00194 rows=2 loops=6)
+
+
+=== Q9 Sarah's returned items: 2 items  (median of 3: 0.8 ms)
+    {"return_id": 1, "order_id": 5, "requested_at": "2026-11-07 17:00:00", "resolution": "exchange", "return_status": "exchanged", "item_description": "Linen Summer Midi Dress / aqua blue / S", "quantity": 1, "reason": "wrong_size", "refund_amount": "0.00", "restocking_fee": "0.00", "exchanged_for": "aqua blue / M", "refund_status": null, "refund_processed_at": null}
+    {"return_id": 2, "order_id": 2, "requested_at": "2026-04-07 16:00:00", "resolution": "refund", "return_status": "refunded", "item_description": "PulseBuds Mini Earbuds / white", "quantity": 1, "reason": "changed_mind", "refund_amount": "67.99", "restocking_fee": "12.00", "exchanged_for": "", "refund_status": "processed", "refund_processed_at": "2026-04-13 20:00:00"}
+-> Sort: r.created_at DESC, ri.return_item_id  (actual time=0.0392..0.0395 rows=2 loops=1)
+    -> Stream results  (cost=3.69 rows=2.16) (actual time=0.0246..0.033 rows=2 loops=1)
+        -> Nested loop inner join  (cost=3.69 rows=2.16) (actual time=0.019..0.0258 rows=2 loops=1)
+            -> Nested loop left join  (cost=2.94 rows=2.16) (actual time=0.0176..0.0234 rows=2 loops=1)
+                -> Nested loop left join  (cost=2.19 rows=2.13) (actual time=0.0157..0.0195 rows=2 loops=1)
+                    -> Nested loop inner join  (cost=1.44 rows=2.13) (actual time=0.0125..0.0159 rows=2 loops=1)
+                        -> Index lookup on r using fk_returns_user (user_id=1)  (cost=0.7 rows=2) (actual time=0.00816..0.00871 rows=2 loops=1)
+                        -> Index lookup on ri using fk_ri_return (return_id=r.return_id)  (cost=0.319 rows=1.06) (actual time=0.00265..0.00308 rows=1 loops=2)
+                    -> Single-row index lookup on xv using PRIMARY (variant_id=ri.exchange_variant_id)  (cost=0.297 rows=1) (actual time=0.00133..0.00134 rows=0.5 loops=2)
+                -> Index lookup on rf using fk_refunds_return (return_id=r.return_id)  (cost=0.302 rows=1.02) (actual time=0.00164..0.00177 rows=0.5 loops=2)
+            -> Single-row index lookup on oi using PRIMARY (order_item_id=ri.order_item_id)  (cost=0.292 rows=1) (actual time=908e-6..938e-6 rows=1 loops=2)
+
+
+=== Q10 average days between Sarah's purchases  (median of 3: 1.0 ms)
+    {"purchases": 6, "avg_days_between": "63.6", "gaps_days": "75, 85, 72, 58, 28"}
+-> Aggregate: avg((to_days(purchases.placed_at) - to_days(purchases.previous))), count(0), group_concat((to_days(purchases.placed_at) - to_days(purchases.previous)) order by purchases.placed_at ASC separator ', ')  (cost=3.04..3.04 rows=1) (actual time=0.0388..0.0389 rows=1 loops=1)
+    -> Filter: (purchases.previous is not null)  (cost=1.42..2.84 rows=2) (actual time=0.0339..0.0344 rows=5 loops=1)
+        -> Table scan on purchases  (cost=2.5..2.5 rows=0) (actual time=0.0331..0.0336 rows=6 loops=1)
+            -> Materialize CTE purchases  (cost=0..0 rows=0) (actual time=0.0323..0.0323 rows=6 loops=1)
+                -> Window aggregate with buffering: lag(orders.placed_at) OVER (ORDER BY orders.placed_at )   (actual time=0.0246..0.0295 rows=6 loops=1)
+                    -> Sort: orders.placed_at  (cost=1.8 rows=6) (actual time=0.0161..0.0163 rows=6 loops=1)
+                        -> Filter: (orders.`status` in ('paid','shipped','delivered','partially_returned','returned'))  (cost=1.8 rows=6) (actual time=0.00981..0.0117 rows=6 loops=1)
+                            -> Index lookup on orders using fk_orders_user (user_id=1)  (cost=1.8 rows=6) (actual time=0.00902..0.00997 rows=6 loops=1)
+
+
+=== Q11 carts created in the past 30 days that never converted  (median of 3: 48.5 ms)
+    {"carts_created": 28989, "never_converted": "17767", "pct_never_converted": "61.29", "abandoned": "17413", "still_active": "354"}
+-> Aggregate: count(0), sum((o.order_id is null)), count(0), sum((o.order_id is null)), sum(((o.order_id is null) and (c.`status` = 'abandoned'))), sum(((o.order_id is null) and (c.`status` = 'active')))  (cost=37701 rows=1) (actual time=60.9..60.9 rows=1 loops=1)
+    -> Nested loop left join  (cost=34924 rows=27762) (actual time=0.32..56.3 rows=28989 loops=1)
+        -> Filter: ((c.created_at >= TIMESTAMP'2026-11-01 06:00:00') and (c.created_at < TIMESTAMP'2026-12-01 06:00:00'))  (cost=25207 rows=27762) (actual time=0.309..33.6 rows=28989 loops=1)
+            -> Table scan on c  (cost=25207 rows=249912) (actual time=0.307..24.9 rows=250407 loops=1)
+        -> Single-row covering index lookup on o using uq_orders_cart (cart_id=c.cart_id)  (cost=0.25 rows=1) (actual time=690e-6..697e-6 rows=0.387 loops=28989)
+
+
+=== Q12 top 3 products bought in the same order as headphones (Neo4j)  (median of 3: 124.3 ms)
+    {"product_id": 3733, "name": "VoltEdge Rugged USB-C Charger", "category": "smartphones", "orders_with_headphones": 1478}
+    {"product_id": 3943, "name": "Orbit Mobile Slim Power Bank", "category": "smartphones", "orders_with_headphones": 729}
+    {"product_id": 3768, "name": "VoltEdge Fast Screen Protector", "category": "smartphones", "orders_with_headphones": 452}
+    db hits: 0 | rows: 3
+    MySQL version: 97.9 ms, same answer: True
+    {"product_id": 3733, "name": "VoltEdge Rugged USB-C Charger", "category": "smartphones", "orders_with_headphones": 1478}
+    {"product_id": 3943, "name": "Orbit Mobile Slim Power Bank", "category": "smartphones", "orders_with_headphones": 729}
+    {"product_id": 3768, "name": "VoltEdge Fast Screen Protector", "category": "smartphones", "orders_with_headphones": 452}
+
+=== Q13 days since last purchase and total orders, per user: 10000 users  (median of 3: 202.9 ms)
+    {"user_id": 1, "name": "Sarah Johnson", "total_orders": 6, "last_purchase_at": "2026-11-29 14:50:00", "days_since_last_purchase": 2}
+    {"user_id": 2, "name": "Evelyn Lopez", "total_orders": 6, "last_purchase_at": "2026-11-20 20:15:22", "days_since_last_purchase": 11}
+    {"user_id": 3, "name": "Owen Perez", "total_orders": 1, "last_purchase_at": "2026-11-09 05:46:42", "days_since_last_purchase": 22}
+    {"user_id": 4, "name": "Noah Smith", "total_orders": 16, "last_purchase_at": "2026-11-20 16:50:30", "days_since_last_purchase": 11}
+    {"user_id": 5, "name": "Sofia Lopez", "total_orders": 1, "last_purchase_at": "2026-09-14 00:12:57", "days_since_last_purchase": 78}
+    ... 9995 more rows
+    Sarah: [{'user_id': 1, 'name': 'Sarah Johnson', 'total_orders': 6, 'last_purchase_at': datetime.datetime(2026, 11, 29, 14, 50), 'days_since_last_purchase': 2}]
+    users with no purchase yet: 727
+    users.order_count (denormalized, kept by trigger) matches total_orders: True
+-> Sort: u.user_id, u.first_name, u.last_name  (actual time=153..154 rows=10000 loops=1)
+    -> Table scan on <temporary>  (actual time=149..151 rows=10000 loops=1)
+        -> Aggregate using temporary table  (actual time=149..149 rows=10000 loops=1)
+            -> Nested loop left join  (cost=40148 rows=111751) (actual time=0.0543..73.2 rows=100710 loops=1)
+                -> Table scan on u  (cost=1035 rows=9945) (actual time=0.0317..1.46 rows=10000 loops=1)
+                -> Index lookup on o using fk_orders_user (user_id=u.user_id)  (cost=2.81 rows=11.2) (actual time=0.00413..0.00672 rows=10 loops=10000)
+
