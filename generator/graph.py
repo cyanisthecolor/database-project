@@ -82,7 +82,7 @@ def main():
     driver = neo4j_driver()
     try:
         with driver.session() as session:
-            session.run("MATCH (n) CALL { WITH n DETACH DELETE n } IN TRANSACTIONS OF 10000 ROWS").consume()
+            session.run("MATCH (n) CALL (n) { DETACH DELETE n } IN TRANSACTIONS OF 10000 ROWS").consume()
             for stmt in CONSTRAINTS.read_text().split(";"):
                 body = "\n".join(l for l in stmt.splitlines() if not l.strip().startswith("//")).strip()
                 if body:
