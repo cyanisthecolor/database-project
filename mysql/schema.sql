@@ -350,7 +350,7 @@ CREATE TABLE outbox_events (
 
 -- ---------------------------------------------------------------------
 -- Trigger maintaining the denormalized users.order_count / last_order_at
--- (bulk loads disable it and recompute once; see generator/load_mysql.py)
+-- (bulk loads disable it and recompute once; see generator/commerce.py)
 -- ---------------------------------------------------------------------
 DELIMITER //
 CREATE TRIGGER trg_orders_after_insert

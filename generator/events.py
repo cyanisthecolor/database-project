@@ -12,7 +12,7 @@ from datetime import timedelta
 from itertools import accumulate
 
 from shared.config import (CATEGORIES, DEVICES, HISTORY_DAYS, SARAH_USER_ID, SEED, SEED_OFFSETS,
-                           USER_ID_MAX, as_of_now, category_of, event_id, local_dt, product_of_variant)
+                           SIX_MONTHS, USER_ID_MAX, as_of_now, category_of, event_id, local_dt, product_of_variant)
 from shared.sarah_fixture import CARTS, SEARCHES, VIEWS
 from generator.db import mongo_db, mysql_conn, redis_client
 
@@ -20,7 +20,7 @@ TARGET_EVENTS = 560_000
 RANDOM_FIRST_ID = 1001
 BEHAVIOR_TYPES = ["view", "click", "search"]
 RECENT_SIZE = 20
-RECENT_TTL = timedelta(days=180)
+RECENT_TTL = SIX_MONTHS            # same window as task 2
 
 SEARCH_TERMS = {
     1: ["headphones", "wireless headphones", "noise cancelling headphones", "earbuds",

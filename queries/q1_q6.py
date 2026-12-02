@@ -11,11 +11,10 @@ match the generated data no matter when the queries are run.
 import sys
 from datetime import timedelta
 
-from shared.config import REPORT_TZ, SARAH_USER_ID, as_of_now
+from shared.config import SARAH_USER_ID, SIX_MONTHS, as_of_now
 from generator.db import mongo_db, mysql_conn, redis_client
 from queries.common import header, mongo_agg_plan, mongo_find_plan, mysql_plan, show, timed
 
-SIX_MONTHS = timedelta(days=182)
 THIRTY_DAYS = timedelta(days=30)
 
 
@@ -126,10 +125,13 @@ def q5_redis(db, r):
 
 # ------------------------------------------------------- Q6 (MySQL + MongoDB)
 def sarah_timezone(conn):
+    """Sarah's timezone from MySQL users (loaded by generator.commerce)."""
     with conn.cursor() as cur:
         cur.execute("SELECT timezone FROM users WHERE user_id = %s", (SARAH_USER_ID,))
         row = cur.fetchone()
-    return row[0] if row else str(REPORT_TZ)
+    if row is None:
+        raise SystemExit("Sarah (user 1) is not in MySQL users; run `python -m generator.commerce` first.")
+    return row[0]
 
 
 def q6_pipeline(now, tz):

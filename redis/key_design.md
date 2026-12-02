@@ -16,7 +16,7 @@ carts, sessions and stock are protected by having no TTL or by being re-hydrated
 | `carts:active` | ZSET | member `cart_id`, score = `updated_at` (epoch s) | none | cart service | derived |
 | `stock:{variant_id}` | STRING (int) | units available = on_hand − reserved | none | outbox relay from MySQL `inventory` | MySQL `inventory` |
 | `product:views` | ZSET | member `product_id`, score = total page views | none | event collector (`ZINCRBY`) | MongoDB `events` (rebuildable) |
-| `user:{user_id}:recent` | ZSET | member `product_id`, score = last view (epoch ms); capped at 20 | 180 days | event collector | MongoDB `events` |
+| `user:{user_id}:recent` | ZSET | member `product_id`, score = last view (epoch ms); capped at 20 | 183 days (six months, the task 2 window) | event collector | MongoDB `events` |
 | `product:{product_id}` | HASH | `name, category, price, thumbnail` (product card) | 1 h (cache-aside) | read path on miss | MongoDB `products` / MySQL |
 
 ## Session tokens

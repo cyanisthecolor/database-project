@@ -221,10 +221,10 @@ def period(hhmm):
 
 if __name__ == "__main__":
     from collections import Counter
-    print("Q2 last five distinct products viewed (<=182 days):")
+    print("Q2 last five distinct products viewed (past six months, <=183 days):")
     seen, out = set(), []
     for d, t, dev, pid in sorted(VIEWS, key=lambda v: local_dt(v[0], v[1]), reverse=True):
-        if d <= 182 and pid not in seen:
+        if d <= 183 and pid not in seen:
             seen.add(pid); out.append(pid)
     print("   ", [(p, FIXTURE_PRODUCTS[p]["name"]) for p in out[:5]])
 
