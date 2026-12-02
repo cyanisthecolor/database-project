@@ -27,7 +27,7 @@ CREATE CONSTRAINT brand_id    IF NOT EXISTS FOR (b:Brand)    REQUIRE b.brand_id 
 CREATE CONSTRAINT order_id    IF NOT EXISTS FOR (o:Order)    REQUIRE o.order_id    IS UNIQUE;
 
 // Bulk-load statements (parameter $rows = list of maps), executed in
-// batches of 5,000 by generator/load_graph.py:
+// batches of 5,000 by generator/graph.py:
 UNWIND $rows AS r CREATE (:User {user_id: r.user_id, name: r.name, timezone: r.tz});
 UNWIND $rows AS r CREATE (:Category {category_id: r.id, slug: r.slug, name: r.name});
 UNWIND $rows AS r MATCH (c:Category {category_id: r.id}), (p:Category {category_id: r.parent})

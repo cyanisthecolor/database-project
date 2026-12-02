@@ -18,6 +18,9 @@ AS_OF_DATE: date = (date.fromisoformat(_as_of_env) if _as_of_env
                     else datetime.now(REPORT_TZ).date())
 
 HISTORY_DAYS = 365
+# "Past six months" (task 2): Redis keeps recently viewed products for the same window,
+# so the Redis answer and the MongoDB event-log answer always cover the same period.
+SIX_MONTHS = timedelta(days=183)
 
 
 def local_dt(days_ago: int, hhmm: str = "12:00") -> datetime:

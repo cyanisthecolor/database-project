@@ -1,4 +1,4 @@
-# E-commerce platform database backend - Part 1: Database design
+# E-commerce platform database backend - Part 1: Database design, Part 2: Fetching data
 
 This repository contains Part 1 of the project: the design of the database backend for the
 e-commerce platform in Sarah's story, using four databases, each for the work it fits best.
@@ -80,7 +80,7 @@ unique idempotency key, and Redis never stores raw session tokens.
 docker compose up -d
 ```
 
-MySQL runs `mysql/schema.sql` and MongoDB runs `mongodb/collections.js` on first start. To start over: `docker compose down -v`.
+MySQL runs `mysql/schema.sql` and MongoDB runs `mongodb/collections.js` on first start. Neo4j constraints are created by `generator.graph`. To start over: `docker compose down -v`.
 
 | Store | Connection | Credentials |
 |---|---|---|
@@ -91,13 +91,16 @@ MySQL runs `mysql/schema.sql` and MongoDB runs `mongodb/collections.js` on first
 
 ### 2. Load the data
 
-All commands run from the repo root. Both of us must use the same dataset date:
+All commands run from the repo root, in this order. Both of us must use the same dataset date:
 
 ```bash
 pip install -r requirements.txt
 export ECOM_AS_OF=2026-12-01          # PowerShell: $env:ECOM_AS_OF = "2026-12-01"
 python -m generator.catalog           # reference data, 5,000 products, ~23k variants + inventory, Redis stock
+python -m generator.commerce          # 10,000 users, ~100k orders, ~250k carts, returns, refunds (MySQL);
+                                      # active carts + Sarah's sessions (Redis)
 python -m generator.events            # ~560k view/click/search events, Redis product:views + user:{id}:recent
+python -m generator.graph             # MySQL -> Neo4j: users, categories, brands, products, purchase orders
 ```
 
 `shared/config.py` holds the ID rules (Sarah is user 1, product IDs grouped by category, `variant_id = product_id * 100 + k`). `shared/sarah_fixture.py` holds Sarah's fixed history; `python shared/sarah_fixture.py` prints the results her queries should return.
@@ -106,7 +109,9 @@ python -m generator.events            # ~560k view/click/search events, Redis pr
 
 ```bash
 python -m queries.q1_q6               # tasks 1-6, median of 3 runs each
-python -m queries.q1_q6 --explain     # plus execution plans
+python -m queries.q7_q13              # tasks 7-13
+python -m queries.q7_q13 7 12         # only some tasks
+python -m queries.q1_q6 --explain     # plus execution plans (same flag for q7_q13)
 ```
 
 | Task | Store(s) |
@@ -117,3 +122,19 @@ python -m queries.q1_q6 --explain     # plus execution plans
 | Q4 fashion in blue or size L, in stock | MongoDB + Redis stock counters |
 | Q5 views per product page | MongoDB aggregation; Redis `product:views` as the fast path |
 | Q6 Sarah's searches by frequency and time of day (30 days) | MongoDB, Sarah's timezone from MySQL |
+| Q7 active carts: last device, items, total | Redis live carts (`carts:active`, `cart:{id}`, `cart:{id}:items`); cross-checked against MySQL `carts` |
+| Q8 Sarah's orders with items, payment, shipping, status | MySQL |
+| Q9 Sarah's returns: refund/exchange status, refund amount, restocking fee | MySQL |
+| Q10 average days between Sarah's purchases | MySQL (window function `LAG`) |
+| Q11 % of carts created in the past 30 days that never converted | MySQL |
+| Q12 top 3 products bought in the same order as headphones | Neo4j (Cypher); cross-checked against MySQL |
+| Q13 days since last purchase and total orders, per user | MySQL; checked against the denormalized `users.order_count` |
+
+Every store is used at least once: MySQL (Q3, Q6-Q11, Q13), MongoDB (Q1, Q2, Q4-Q6), Redis (Q2, Q4, Q5, Q7), Neo4j (Q12).
+
+Definitions used by the queries:
+- "Now" is the start of the `ECOM_AS_OF` day in Chicago time, so the time windows match the data whenever the queries are run. "Past six months" is 183 days (`SIX_MONTHS` in `shared/config.py`), the same window Redis keeps recently viewed products for.
+- A purchase is an order whose status is in `PURCHASE_STATUSES` (paid, shipped, delivered, partially or fully returned). Cancelled and pending orders are not purchases (Q10, Q12, Q13 days since last purchase); Q13's total orders counts every order placed.
+- Q7 counts both line items (distinct variants) and units (sum of quantities).
+- Q11 counts a cart as converted when an order references it (`orders.cart_id`); carts still active are reported separately.
+- Q12 counts distinct orders and leaves out other headphones, so the answer is what people buy *with* headphones.
