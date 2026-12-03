@@ -36,7 +36,7 @@ The same identifiers (user_id, product_id, variant_id, order_id, cart_id, catego
 mysql -u root -p < mysql/schema.sql
 ```
 Creates the `ecommerce` database: 22 tables with primary/foreign/unique keys, CHECK constraints,
-the outbox table, the trigger that keeps `users.order_count` / `users.last_order_at` up to date, and:
+the outbox table, the trigger that keeps `users.order_count` / `users.last_purchase_at` up to date, and:
 - `inventory.quantity_available`, a generated column so low-stock queries can use an index;
 - `carts.revision` and a UNIQUE key on the generated `carts.active_user_id` (one active cart per user);
 - `payments.idempotency_key` (UNIQUE), so a retried charge cannot charge twice;
