@@ -2,7 +2,8 @@
 view counters and recently viewed -> Redis (product:views, user:{user_id}:recent).
 
 Needs the catalog (step 1) in MySQL. Run from the repo root:  python -m generator.events
-Cart events for random users come later from the MySQL carts (cart_events.py).
+Cart events (add_to_cart, remove_from_cart, checkout_start) come next, from the MySQL carts:
+python -m generator.cart_events.
 """
 import math
 import random

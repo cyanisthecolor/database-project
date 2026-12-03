@@ -1,0 +1,60 @@
+
+1. Minimum volumes
+  PASS  users >= 10,000 (MySQL): 10,000
+  PASS  products >= 5,000 (MySQL): 5,000
+  PASS  products >= 5,000 (MongoDB catalog): 5,000
+  PASS  orders >= 100,000 (MySQL): 100,006
+  PASS  user events >= 500,000 (MongoDB): 1,067,923
+  PASS  events include views, searches, clicks and cart actions: add_to_cart 387,392, checkout_start 100,005, click 205,879, remove_from_cart 20,531, search 60,052, view 294,064
+
+2. Product diversity, sessions, carts, behaviour logs
+  PASS  several top-level categories: books, fashion, headphones, home-decor, kitchen, smartphones
+  PASS  'fashion' has products, variants and its own attributes: 2,000 products, 17,597 variants, attributes: care_instructions, fit, material
+  PASS  'headphones' has products, variants and its own attributes: 500 products, 1,007 variants, attributes: battery_life_hours, connectivity, driver_size_mm, form_factor, noise_cancelling, weight_g
+  PASS  'home-decor' has products, variants and its own attributes: 1,000 products, 1,999 variants, attributes: burn_time_hours, care_instructions, ceramic_type, dimensions, material, visualization_model, weight
+  PASS  carts (MySQL) and live carts (Redis): abandoned 150,001, active 400, converted 100,006; Redis carts:active 400
+  PASS  login sessions (Redis): 22,075 sessions for 8,863 users
+  PASS  behaviour log (MongoDB events) with session ids: 45,840 distinct sessions in the past 30 days
+
+3. Timestamps over the past 12 months, up to the dataset day
+  dataset 'now' = 2026-12-01T06:00:00+00:00 (start of ECOM_AS_OF in Chicago)
+  PASS  orders.placed_at within the past 12 months: 2025-12-02 .. 2026-12-01 05:54
+  PASS  carts.created_at within the past 12 months: 2025-12-01 .. 2026-12-01 05:58
+  PASS  cart_items.added_at within the past 12 months: 2025-12-01 .. 2026-12-01 06:00
+  PASS  events.ts within the past 12 months: 2025-12-01 .. 2026-12-01 05:59
+  PASS  events in each of the past 12 months (Chicago time): 25-12:60k 26-01:66k 26-02:65k 26-03:78k 26-04:79k 26-05:88k 26-06:89k 26-07:97k 26-08:104k 26-09:105k 26-10:114k 26-11:118k
+  PASS  data in the past 30 days: 11,727 orders, 28,989 carts, 118,049 events
+  PASS  views in the past six months: 169,703
+
+4. Sarah's history (user 1)
+  PASS  user 1 is Sarah: Sarah Johnson
+  PASS  >= 5 orders in the past 12 months: 6
+  PASS  >= 1 order with headphones: orders [2, 5]
+  PASS  >= 1 return: 2
+  PASS  product views in the past six months: 13 view events, 10 in Redis recently viewed
+  PASS  searches in the past 30 days: 12
+  PASS  carts on >= 2 devices: 8 carts on desktop, laptop, mobile, tablet; active cart: 8 (mobile -> tablet)
+  PASS  signed in on >= 2 devices (Redis sessions): laptop, tablet
+
+5. Identifiers consistent across stores
+  PASS  MongoDB products = MySQL products: 5,000
+  PASS  MongoDB variants = MySQL product_variants: 22,895
+  PASS  event user_ids exist in MySQL: 9,992 users
+  PASS  event product_ids exist in MySQL: 5,000 products
+  PASS  event variant_ids exist in MySQL: 17,160 variants
+  PASS  cart event cart_ids exist in MySQL: 250,407 carts
+  PASS  cart events belong to the cart's owner: 0 mismatches
+  PASS  every MySQL cart item has an add_to_cart event: 0 missing
+  PASS  Redis carts:active = MySQL active carts: 400
+  PASS  Redis cart owners match MySQL: 0 mismatches
+  PASS  Redis stock:{variant_id} keys = MySQL variants: 22,895
+  PASS  Redis product:views members exist in MySQL: 4,953
+  PASS  Redis recently viewed users exist in MySQL: 9,184
+  PASS  Redis session users exist in MySQL: 8,863
+  PASS  Redis session_id = session_id on that user's events: 22,075 of 22,075
+  PASS  Neo4j users = MySQL users: 10,000
+  PASS  Neo4j products = MySQL products: 5,000
+  PASS  Neo4j orders = MySQL purchase orders (same IDs): 97,585
+  PASS  Neo4j CONTAINS = distinct (order, product) pairs in MySQL purchase orders: 145,620 vs 145,620
+
+All checks passed.

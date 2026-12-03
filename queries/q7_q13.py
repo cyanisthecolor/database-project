@@ -266,7 +266,7 @@ def main():
             if explain:
                 with driver.session() as s:
                     plan = s.run("PROFILE " + Q12_CYPHER).consume().profile
-                print("    db hits:", plan.get("dbHits"), "| rows:", plan.get("rows"))
+                print(neo4j_plan(plan))
         finally:
             driver.close()
         ms, check = timed(lambda: rows(conn, Q12_SQL))
@@ -288,6 +288,24 @@ def main():
             print(mysql_plan(conn, Q13_SQL, (now_utc,)))
 
     conn.close()
+
+
+def neo4j_plan(plan):
+    """PROFILE tree, one operator per line. The root operator (ProduceResults) reads nothing itself,
+    so the query's db hits are the sum over the whole tree."""
+    def total(op):
+        return op.get("dbHits", 0) + sum(total(c) for c in op.get("children", []))
+
+    lines = [f"    db hits (whole plan): {total(plan)} | rows: {plan.get('rows')}"]
+
+    def walk(op, depth):
+        lines.append(f"    {'  ' * depth}{op.get('operatorType', '?')}: db hits {op.get('dbHits', 0)}, "
+                     f"rows {op.get('rows', 0)}")
+        for c in op.get("children", []):
+            walk(c, depth + 1)
+
+    walk(plan, 0)
+    return "\n".join(lines)
 
 
 if __name__ == "__main__":
