@@ -98,10 +98,15 @@ pip install -r requirements.txt
 export ECOM_AS_OF=2026-12-01          # PowerShell: $env:ECOM_AS_OF = "2026-12-01"
 python -m generator.catalog           # reference data, 5,000 products, ~23k variants + inventory, Redis stock
 python -m generator.commerce          # 10,000 users, ~100k orders, ~250k carts, returns, refunds (MySQL);
-                                      # active carts + Sarah's sessions (Redis)
-python -m generator.events            # ~560k view/click/search events, Redis product:views + user:{id}:recent
+                                      # active carts (Redis)
+python -m generator.events            # 560k view/click/search events, Redis product:views + user:{id}:recent
+python -m generator.cart_events       # ~508k add_to_cart / remove_from_cart / checkout_start events from the MySQL carts
+python -m generator.sessions          # Redis login sessions for users active in the past 30 days
 python -m generator.graph             # MySQL -> Neo4j: users, categories, brands, products, purchase orders
+python -m generator.check_data | tee performance/data_check.txt   # checks every Part 3 data requirement
 ```
+
+Run the steps in this order: `events` replaces all of Sarah's events, so `cart_events` must run after it, and `sessions` reads the events. Each step can be re-run on its own and replaces only what it writes.
 
 `shared/config.py` holds the ID rules (Sarah is user 1, product IDs grouped by category, `variant_id = product_id * 100 + k`). `shared/sarah_fixture.py` holds Sarah's fixed history; `python shared/sarah_fixture.py` prints the results her queries should return.
 

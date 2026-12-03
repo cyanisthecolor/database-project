@@ -1,5 +1,5 @@
 """Step 2: users, addresses, payment methods, carts, orders, payments, shipments, returns
--> MySQL (system of record); active carts and Sarah's sessions -> Redis.
+-> MySQL (system of record); active carts -> Redis.
 
 Needs the catalog (step 1) in MySQL. Run from the repo root:  python -m generator.commerce
 
@@ -29,6 +29,7 @@ NOW = as_of_now()                       # aware UTC; start of the dataset day (C
 ABANDONED_CARTS = 150_000               # carts that never became an order
 ACTIVE_CART_SHARE = 0.04                # share of random users with an open cart
 RETURN_RATE = 0.07                      # share of delivered orders with a return
+CHECKOUT_GAP = timedelta(minutes=2)    # last add_to_cart is at least this long before the order
 CART_LUA = Path(__file__).resolve().parent.parent / "redis" / "cart_refresh.lua"
 
 FIRST = ["Olivia", "Liam", "Emma", "Noah", "Ava", "Ethan", "Mia", "Lucas", "Sofia", "Mason", "Isabella",
@@ -247,6 +248,16 @@ def add_sarah(data, variants):
                      processed_at=naive(local_dt(rf["days_ago"], "15:00")))
 
 
+def item_times(trng, start, end, n):
+    """Times the n items of a cart were added: first at `start`, last at `end`, the rest in between.
+    Uses its own random stream, so every other generated value is unchanged."""
+    if n == 1 or end <= start:
+        return [start] * n
+    span = (end - start).total_seconds()
+    middle = sorted(start + timedelta(seconds=trng.uniform(0, span)) for _ in range(n - 2))
+    return [start] + middle + [end]
+
+
 def fake_bcrypt(seed):
     """60-character bcrypt-shaped placeholder; the generator never handles real passwords."""
     return "$2b$12$" + hashlib.sha256(seed.encode()).hexdigest()[:53]
@@ -255,6 +266,7 @@ def fake_bcrypt(seed):
 # ------------------------------------------------------------------ random
 def add_random(data, variants):
     rng = random.Random(SEED + SEED_OFFSETS["orders"])
+    trng = random.Random(SEED + SEED_OFFSETS["carts"] + 100)      # cart_items.added_at only
     picker = Picker(random.Random(SEED + SEED_OFFSETS["carts"]), variants)
     users = list(range(SARAH_USER_ID + 1, USER_ID_MAX + 1))
     profile = {}                       # user_id -> (address_id, state, [payment_method_id])
@@ -329,12 +341,14 @@ def add_random(data, variants):
 
         devices = rng.choices(DEVICES, [30, 15, 40, 15], k=2) if rng.random() < 0.3 else [rng.choice(DEVICES)] * 2
         cart_created = placed - timedelta(minutes=rng.randint(3, 60 * 72))
+        cart_created = max(cart_created, min(placed, NOW - timedelta(days=HISTORY_DAYS)))   # stay inside 12 months
         data.add("carts", cart_id=cart_id, user_id=uid, status="converted", created_device=devices[0],
                  last_device=devices[1], revision=len(lines), created_at=naive(cart_created),
                  updated_at=naive(placed))
-        for vid, qty in lines:
+        added = item_times(trng, cart_created, max(cart_created, placed - CHECKOUT_GAP), len(lines))
+        for (vid, qty), at in zip(lines, added):
             data.add("cart_items", cart_id=cart_id, variant_id=vid, quantity=qty,
-                     unit_price=variants[vid]["price"], added_at=naive(cart_created))
+                     unit_price=variants[vid]["price"], added_at=naive(at))
 
         data.add("orders", order_id=oid, user_id=uid, cart_id=cart_id, shipping_address_id=addr,
                  shipping_option_id=ship, payment_method_id=pm, status=status, subtotal=sub, tax_amount=tax,
@@ -437,12 +451,12 @@ def add_random(data, variants):
         created = when(rng.choices(days, cum_weights=day_cum)[0])
         lines = basket(rng, picker)[:3]
         dev = rng.choice(DEVICES)
+        updated = min(created + timedelta(minutes=rng.randint(1, 240)), NOW)
         data.add("carts", cart_id=cart_id, user_id=uid, status="abandoned", created_device=dev, last_device=dev,
-                 revision=len(lines), created_at=naive(created),
-                 updated_at=naive(min(created + timedelta(minutes=rng.randint(1, 240)), NOW)))
-        for vid, qty in lines:
+                 revision=len(lines), created_at=naive(created), updated_at=naive(updated))
+        for (vid, qty), at in zip(lines, item_times(trng, created, updated, len(lines))):
             data.add("cart_items", cart_id=cart_id, variant_id=vid, quantity=qty,
-                     unit_price=variants[vid]["price"], added_at=naive(created))
+                     unit_price=variants[vid]["price"], added_at=naive(at))
         cart_id += 1
 
     for uid in rng.sample(users, int(len(users) * ACTIVE_CART_SHARE)):
@@ -456,9 +470,9 @@ def add_random(data, variants):
         data.add("carts", cart_id=cart_id, user_id=uid, status="active", created_device=devs[0],
                  last_device=devs[1], revision=len(lines) + rng.randint(0, 3), created_at=naive(created),
                  updated_at=naive(updated))
-        for vid, qty in lines:
+        for (vid, qty), at in zip(lines, item_times(trng, created, updated, len(lines))):
             data.add("cart_items", cart_id=cart_id, variant_id=vid, quantity=qty,
-                     unit_price=variants[vid]["price"], added_at=naive(created))
+                     unit_price=variants[vid]["price"], added_at=naive(at))
         cart_id += 1
 
 
@@ -494,9 +508,9 @@ def load_mysql(data):
 
 
 def load_redis(data, r=None):
-    """Live carts (via redis/cart_refresh.lua) and Sarah's sessions."""
+    """Live carts (via redis/cart_refresh.lua). Sessions are loaded later by generator.sessions."""
     r = r if r is not None else redis_client()
-    for pattern in ("cart:*", "user:*:cart", "session:*", "user:*:sessions"):
+    for pattern in ("cart:*", "user:*:cart"):
         for key in r.scan_iter(pattern, count=2000):
             r.delete(key)
     r.delete("carts:active")
@@ -519,15 +533,6 @@ def load_redis(data, r=None):
             pipe.execute()
     pipe.execute()
 
-    for s in fx.SESSIONS:
-        key = "session:" + hashlib.sha256(s["token"].encode()).hexdigest()
-        created = local_dt(*s["created"])
-        r.hset(key, mapping={"user_id": SARAH_USER_ID, "device": s["device"],
-                             "session_id": str(uuid.uuid5(uuid.NAMESPACE_URL, s["token"])),
-                             "created_at": created.isoformat(), "last_seen": created.isoformat()})
-        r.expire(key, int(timedelta(days=30).total_seconds()))
-        r.sadd(f"user:{SARAH_USER_ID}:sessions", key.split(":", 1)[1])
-    r.expire(f"user:{SARAH_USER_ID}:sessions", int(timedelta(days=30).total_seconds()))
     return len(carts)
 
 

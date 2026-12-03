@@ -23,6 +23,9 @@ carts, sessions and stock are protected by having no TTL or by being re-hydrated
 The browser keeps a random 256-bit token in an HttpOnly, Secure cookie. Redis stores only its SHA-256
 digest as the key, so anyone who can read Redis (a backup, a debugging session) cannot reuse a
 session. `session_id` inside the hash is a separate public id that behaviour events refer to.
+The generator (`generator/sessions.py`) gives every user with events in the past 30 days one session per
+device they used, from their latest browsing session on that device, so `session:{digest}.session_id`
+equals the `session_id` on that user's MongoDB events. The TTL is 30 days minus the time since `last_seen`.
 
 ## Cart revisions
 Every cart change increments `revision` (in Redis and in MySQL `carts.revision`). Writes go through
