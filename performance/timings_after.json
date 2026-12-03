@@ -2,7 +2,7 @@
   "Q1": {
     "description": "fashion products + attributes",
     "store": "MongoDB",
-    "median_ms": 28.2,
+    "median_ms": 29.9,
     "rows": 2000,
     "plan": {
       "winning_plan": "PROJECTION_DEFAULT <- FETCH <- IXSCAN(ix_products_category_path)",
@@ -10,14 +10,14 @@
       "docs_examined": 2000,
       "keys_examined": 2000,
       "returned": 2000,
-      "time_ms": 5
+      "time_ms": 4
     },
     "answer_sha1": "cd2f9d51ee60"
   },
   "Q2": {
     "description": "Sarah's last 5 views (Redis + names from MongoDB)",
     "store": "Redis + MongoDB",
-    "median_ms": 1.2,
+    "median_ms": 1.3,
     "rows": 5,
     "plan": null,
     "answer_sha1": "c98ee5277a92"
@@ -25,7 +25,7 @@
   "Q2-log": {
     "description": "Q2 from the MongoDB event log",
     "store": "MongoDB",
-    "median_ms": 2.9,
+    "median_ms": 1.9,
     "rows": 5,
     "plan": {
       "winning_plan": "GROUP <- FETCH <- IXSCAN(ix_events_user_type_ts)",
@@ -37,22 +37,22 @@
       "docs_examined": 13,
       "keys_examined": 13,
       "returned": 9,
-      "time_ms": 2
+      "time_ms": 1
     },
     "answer_sha1": "f9327d937831"
   },
   "Q3": {
     "description": "variants with < 5 available",
     "store": "MySQL",
-    "median_ms": 14.7,
+    "median_ms": 8.3,
     "rows": 1388,
-    "plan": "-> Sort: i.quantity_available, v.variant_id  (actual time=3.86..4.08 rows=1388 loops=1)\n    -> Stream results  (cost=1596 rows=1388) (actual time=0.322..3.7 rows=1388 loops=1)\n        -> Nested loop inner join  (cost=1596 rows=1388) (actual time=0.319..3.38 rows=1388 loops=1)\n            -> Nested loop inner join  (cost=1111 rows=1388) (actual time=0.317..2.68 rows=1388 loops=1)\n                -> Index range scan on i using ix_inventory_available over (NULL < quantity_available < 5), with index condition: (i.quantity_available < 5)  (cost=625 rows=1388) (actual time=0.277..1.3 rows=1388 loops=1)\n                -> Single-row index lookup on v using PRIMARY (variant_id=i.variant_id)  (cost=0.25 rows=1) (actual time=855e-6..873e-6 rows=1 loops=1388)\n            -> Single-row index lookup on p using PRIMARY (product_id=v.product_id)  (cost=0.25 rows=1) (actual time=390e-6..408e-6 rows=1 loops=1388)\n",
+    "plan": "-> Sort: i.quantity_available, v.variant_id  (actual time=2.49..2.55 rows=1388 loops=1)\n    -> Stream results  (cost=1608 rows=1388) (actual time=0.106..2.34 rows=1388 loops=1)\n        -> Nested loop inner join  (cost=1608 rows=1388) (actual time=0.104..2.05 rows=1388 loops=1)\n            -> Nested loop inner join  (cost=1122 rows=1388) (actual time=0.103..1.49 rows=1388 loops=1)\n                -> Index range scan on i using ix_inventory_available over (NULL < quantity_available < 5), with index condition: (i.quantity_available < 5)  (cost=625 rows=1388) (actual time=0.0995..0.706 rows=1388 loops=1)\n                -> Single-row index lookup on v using PRIMARY (variant_id=i.variant_id)  (cost=0.258 rows=1) (actual time=447e-6..465e-6 rows=1 loops=1388)\n            -> Single-row index lookup on p using PRIMARY (product_id=v.product_id)  (cost=0.25 rows=1) (actual time=291e-6..308e-6 rows=1 loops=1388)\n",
     "answer_sha1": "ce0fd5d3e99d"
   },
   "Q4": {
     "description": "fashion blue or L, in stock",
     "store": "MongoDB + Redis",
-    "median_ms": 79.4,
+    "median_ms": 80.5,
     "rows": 1698,
     "plan": {
       "winning_plan": "PROJECTION_DEFAULT <- FETCH <- IXSCAN(ix_products_category_path)",
@@ -62,14 +62,14 @@
       "docs_examined": 2000,
       "keys_examined": 2000,
       "returned": 1704,
-      "time_ms": 12
+      "time_ms": 11
     },
     "answer_sha1": "1c96adf2a410"
   },
   "Q5": {
     "description": "views per product page (aggregation)",
     "store": "MongoDB",
-    "median_ms": 86.1,
+    "median_ms": 87.0,
     "rows": 4953,
     "plan": {
       "winning_plan": "GROUP <- PROJECTION_COVERED <- IXSCAN(ix_events_type_product)",
@@ -79,14 +79,14 @@
       "docs_examined": 0,
       "keys_examined": 294064,
       "returned": 4953,
-      "time_ms": 98
+      "time_ms": 102
     },
     "answer_sha1": "065d957a0ae4"
   },
   "Q5-redis": {
     "description": "views per product page (product:views)",
     "store": "Redis + MongoDB",
-    "median_ms": 17.2,
+    "median_ms": 16.7,
     "rows": 4953,
     "plan": null,
     "answer_sha1": "8450b1cb3f71"
@@ -94,7 +94,7 @@
   "Q6": {
     "description": "Sarah's searches by term and time of day",
     "store": "MySQL + MongoDB",
-    "median_ms": 3.4,
+    "median_ms": 2.3,
     "rows": 3,
     "plan": {
       "winning_plan": "PROJECTION_DEFAULT <- FETCH <- IXSCAN(ix_events_user_type_ts)",
@@ -112,7 +112,7 @@
   "Q7": {
     "description": "active carts (live carts)",
     "store": "Redis",
-    "median_ms": 8.5,
+    "median_ms": 7.7,
     "rows": 400,
     "plan": null,
     "answer_sha1": "9b7cbe84f444"
@@ -120,47 +120,47 @@
   "Q7-mysql": {
     "description": "active carts (durable copy)",
     "store": "MySQL",
-    "median_ms": 4.4,
+    "median_ms": 3.4,
     "rows": 400,
-    "plan": "-> Sort: c.updated_at DESC, c.cart_id  (actual time=1.92..1.94 rows=400 loops=1)\n    -> Table scan on <temporary>  (actual time=1.86..1.89 rows=400 loops=1)\n        -> Aggregate using temporary table  (actual time=1.86..1.86 rows=400 loops=1)\n            -> Nested loop inner join  (cost=335 rows=587) (actual time=0.147..1.47 rows=603 loops=1)\n                -> Index lookup on c using ix_carts_status_updated (status='active'), with index condition: (c.`status` = 'active')  (cost=140 rows=400) (actual time=0.14..0.274 rows=400 loops=1)\n                -> Index lookup on ci using PRIMARY (cart_id=c.cart_id)  (cost=0.34 rows=1.47) (actual time=0.00263..0.00287 rows=1.51 loops=400)\n",
+    "plan": "-> Sort: c.updated_at DESC, c.cart_id  (actual time=0.959..0.97 rows=400 loops=1)\n    -> Table scan on <temporary>  (actual time=0.886..0.924 rows=400 loops=1)\n        -> Aggregate using temporary table  (actual time=0.885..0.885 rows=400 loops=1)\n            -> Nested loop inner join  (cost=598 rows=587) (actual time=0.0648..0.512 rows=603 loops=1)\n                -> Index lookup on c using ix_carts_status_updated (status='active'), with index condition: (c.`status` = 'active')  (cost=140 rows=400) (actual time=0.0612..0.173 rows=400 loops=1)\n                -> Index lookup on ci using PRIMARY (cart_id=c.cart_id)  (cost=0.997 rows=1.47) (actual time=508e-6..722e-6 rows=1.51 loops=400)\n",
     "answer_sha1": "f0b14fe09f90"
   },
   "Q8": {
     "description": "Sarah's orders",
     "store": "MySQL",
-    "median_ms": 1.0,
+    "median_ms": 1.6,
     "rows": 6,
-    "plan": "-> Sort: o.placed_at DESC, oi.order_item_id  (actual time=0.0651..0.0663 rows=12 loops=1)\n    -> Stream results  (cost=20.7 rows=9.2) (actual time=0.0256..0.0572 rows=12 loops=1)\n        -> Nested loop inner join  (cost=20.7 rows=9.2) (actual time=0.0213..0.0447 rows=12 loops=1)\n            -> Nested loop left join  (cost=17.4 rows=6.17) (actual time=0.0178..0.0313 rows=6 loops=1)\n                -> Nested loop inner join  (cost=10.7 rows=6) (actual time=0.0144..0.0194 rows=6 loops=1)\n                    -> Nested loop inner join  (cost=4.2 rows=6) (actual time=0.0126..0.0149 rows=6 loops=1)\n                        -> Index lookup on o using ix_orders_user_status_placed (user_id=1)  (cost=2.1 rows=6) (actual time=0.0094..0.00996 rows=6 loops=1)\n                        -> Single-row index lookup on so using PRIMARY (shipping_option_id=o.shipping_option_id)  (cost=0.267 rows=1) (actual time=558e-6..572e-6 rows=1 loops=6)\n                    -> Single-row index lookup on pm using PRIMARY (payment_method_id=o.payment_method_id)  (cost=0.997 rows=1) (actual time=603e-6..623e-6 rows=1 loops=6)\n                -> Index lookup on s using fk_shipments_order (order_id=o.order_id)  (cost=1.04 rows=1.03) (actual time=0.00168..0.00186 rows=1 loops=6)\n            -> Index lookup on oi using fk_oi_order (order_id=o.order_id)  (cost=0.397 rows=1.49) (actual time=0.00156..0.00198 rows=2 loops=6)\n",
+    "plan": "-> Sort: o.placed_at DESC, oi.order_item_id  (actual time=0.0618..0.0629 rows=12 loops=1)\n    -> Stream results  (cost=20.7 rows=9.2) (actual time=0.0235..0.0542 rows=12 loops=1)\n        -> Nested loop inner join  (cost=20.7 rows=9.2) (actual time=0.0196..0.0426 rows=12 loops=1)\n            -> Nested loop left join  (cost=17.5 rows=6.17) (actual time=0.0167..0.0304 rows=6 loops=1)\n                -> Nested loop inner join  (cost=10.7 rows=6) (actual time=0.0138..0.0204 rows=6 loops=1)\n                    -> Nested loop inner join  (cost=4.2 rows=6) (actual time=0.0119..0.0153 rows=6 loops=1)\n                        -> Index lookup on o using fk_orders_user (user_id=1)  (cost=2.1 rows=6) (actual time=0.00847..0.00901 rows=6 loops=1)\n                        -> Single-row index lookup on so using PRIMARY (shipping_option_id=o.shipping_option_id)  (cost=0.267 rows=1) (actual time=762e-6..778e-6 rows=1 loops=6)\n                    -> Single-row index lookup on pm using PRIMARY (payment_method_id=o.payment_method_id)  (cost=1.01 rows=1) (actual time=695e-6..717e-6 rows=1 loops=6)\n                -> Index lookup on s using fk_shipments_order (order_id=o.order_id)  (cost=1.04 rows=1.03) (actual time=0.00139..0.00156 rows=1 loops=6)\n            -> Index lookup on oi using fk_oi_order (order_id=o.order_id)  (cost=0.397 rows=1.49) (actual time=0.00138..0.00179 rows=2 loops=6)\n",
     "answer_sha1": "72604b6ffe10"
   },
   "Q9": {
     "description": "Sarah's returns",
     "store": "MySQL",
-    "median_ms": 1.0,
+    "median_ms": 0.8,
     "rows": 2,
-    "plan": "-> Sort: r.created_at DESC, ri.return_item_id  (actual time=0.0345..0.0347 rows=2 loops=1)\n    -> Stream results  (cost=7 rows=2.15) (actual time=0.0214..0.0297 rows=2 loops=1)\n        -> Nested loop left join  (cost=7 rows=2.15) (actual time=0.0173..0.0242 rows=2 loops=1)\n            -> Nested loop inner join  (cost=5.73 rows=2.11) (actual time=0.0151..0.0199 rows=2 loops=1)\n                -> Nested loop left join  (cost=4.99 rows=2.11) (actual time=0.0139..0.0176 rows=2 loops=1)\n                    -> Nested loop inner join  (cost=4.25 rows=2.11) (actual time=0.0108..0.014 rows=2 loops=1)\n                        -> Index lookup on r using fk_returns_user (user_id=1)  (cost=2.1 rows=2) (actual time=0.00719..0.00771 rows=2 loops=1)\n                        -> Index lookup on ri using fk_ri_return (return_id=r.return_id)  (cost=1.02 rows=1.06) (actual time=0.00239..0.00283 rows=1 loops=2)\n                    -> Single-row index lookup on xv using PRIMARY (variant_id=ri.exchange_variant_id)  (cost=0.297 rows=1) (actual time=0.00133..0.00134 rows=0.5 loops=2)\n                -> Single-row index lookup on oi using PRIMARY (order_item_id=ri.order_item_id)  (cost=0.297 rows=1) (actual time=946e-6..972e-6 rows=1 loops=2)\n            -> Index lookup on rf using fk_refunds_return (return_id=r.return_id)  (cost=0.548 rows=1.02) (actual time=0.00156..0.00171 rows=0.5 loops=2)\n",
+    "plan": "-> Sort: r.created_at DESC, ri.return_item_id  (actual time=0.0318..0.032 rows=2 loops=1)\n    -> Stream results  (cost=8.21 rows=2.15) (actual time=0.0193..0.0271 rows=2 loops=1)\n        -> Nested loop left join  (cost=8.21 rows=2.15) (actual time=0.0155..0.022 rows=2 loops=1)\n            -> Nested loop inner join  (cost=5.91 rows=2.11) (actual time=0.0137..0.0182 rows=2 loops=1)\n                -> Nested loop left join  (cost=5.17 rows=2.11) (actual time=0.0127..0.0162 rows=2 loops=1)\n                    -> Nested loop inner join  (cost=4.41 rows=2.11) (actual time=0.00966..0.0127 rows=2 loops=1)\n                        -> Index lookup on r using fk_returns_user (user_id=1)  (cost=2.15 rows=2) (actual time=0.00657..0.00709 rows=2 loops=1)\n                        -> Index lookup on ri using fk_ri_return (return_id=r.return_id)  (cost=1.08 rows=1.06) (actual time=0.00202..0.00244 rows=1 loops=2)\n                    -> Single-row index lookup on xv using PRIMARY (variant_id=ri.exchange_variant_id)  (cost=0.306 rows=1) (actual time=0.00122..0.00123 rows=0.5 loops=2)\n                -> Single-row index lookup on oi using PRIMARY (order_item_id=ri.order_item_id)  (cost=0.297 rows=1) (actual time=792e-6..817e-6 rows=1 loops=2)\n            -> Index lookup on rf using fk_refunds_return (return_id=r.return_id)  (cost=1.04 rows=1.02) (actual time=0.0014..0.00152 rows=0.5 loops=2)\n",
     "answer_sha1": "279f1c1206f0"
   },
   "Q10": {
     "description": "avg days between Sarah's purchases",
     "store": "MySQL",
-    "median_ms": 0.9,
+    "median_ms": 0.8,
     "rows": 1,
-    "plan": "-> Aggregate: avg((to_days(purchases.placed_at) - to_days(purchases.previous))), count(0), group_concat((to_days(purchases.placed_at) - to_days(purchases.previous)) order by purchases.placed_at ASC separator ', ')  (cost=4.1..4.1 rows=1) (actual time=0.0783..0.0784 rows=1 loops=1)\n    -> Filter: (purchases.previous is not null)  (cost=0.486..3.4 rows=7) (actual time=0.0681..0.0694 rows=5 loops=1)\n        -> Table scan on purchases  (cost=2.5..2.5 rows=0) (actual time=0.0668..0.0678 rows=6 loops=1)\n            -> Materialize CTE purchases  (cost=0..0 rows=0) (actual time=0.0653..0.0653 rows=6 loops=1)\n                -> Window aggregate with buffering: lag(orders.placed_at) OVER (ORDER BY orders.placed_at )   (actual time=0.0505..0.0602 rows=6 loops=1)\n                    -> Sort: orders.placed_at  (cost=2.63 rows=8) (actual time=0.0353..0.0357 rows=6 loops=1)\n                        -> Filter: ((orders.user_id = 1) and (orders.`status` in ('paid','shipped','delivered','partially_returned','returned')))  (cost=2.63 rows=8) (actual time=0.0151..0.0275 rows=6 loops=1)\n                            -> Index range scan on orders using ix_orders_user_status_placed over (user_id = 1 AND status = 'paid') OR (user_id = 1 AND status = 'shipped') OR (3 more)  (cost=2.63 rows=8) (actual time=0.0129..0.023 rows=6 loops=1)\n",
+    "plan": "-> Aggregate: avg((to_days(purchases.placed_at) - to_days(purchases.previous))), count(0), group_concat((to_days(purchases.placed_at) - to_days(purchases.previous)) order by purchases.placed_at ASC separator ', ')  (cost=3.04..3.04 rows=1) (actual time=0.0331..0.0331 rows=1 loops=1)\n    -> Filter: (purchases.previous is not null)  (cost=1.42..2.84 rows=2) (actual time=0.0285..0.0291 rows=5 loops=1)\n        -> Table scan on purchases  (cost=2.5..2.5 rows=0) (actual time=0.0278..0.0283 rows=6 loops=1)\n            -> Materialize CTE purchases  (cost=0..0 rows=0) (actual time=0.0274..0.0274 rows=6 loops=1)\n                -> Window aggregate with buffering: lag(orders.placed_at) OVER (ORDER BY orders.placed_at )   (actual time=0.0206..0.0248 rows=6 loops=1)\n                    -> Sort: orders.placed_at  (cost=1.8 rows=6) (actual time=0.0141..0.0143 rows=6 loops=1)\n                        -> Filter: (orders.`status` in ('paid','shipped','delivered','partially_returned','returned'))  (cost=1.8 rows=6) (actual time=0.00892..0.0108 rows=6 loops=1)\n                            -> Index lookup on orders using fk_orders_user (user_id=1)  (cost=1.8 rows=6) (actual time=0.00823..0.00917 rows=6 loops=1)\n",
     "answer_sha1": "5fad72edbe7d"
   },
   "Q11": {
     "description": "% carts in past 30 days never converted",
     "store": "MySQL",
-    "median_ms": 30.2,
+    "median_ms": 30.6,
     "rows": 1,
-    "plan": "-> Aggregate: count(0), sum((o.order_id is null)), count(0), sum((o.order_id is null)), sum(((o.order_id is null) and (c.`status` = 'abandoned'))), sum(((o.order_id is null) and (c.`status` = 'active')))  (cost=36171 rows=1) (actual time=32.3..32.3 rows=1 loops=1)\n    -> Nested loop left join  (cost=30621 rows=55500) (actual time=0.28..28.1 rows=28989 loops=1)\n        -> Filter: ((c.created_at >= TIMESTAMP'2026-11-01 06:00:00') and (c.created_at < TIMESTAMP'2026-12-01 06:00:00'))  (cost=11196 rows=55500) (actual time=0.273..4.95 rows=28989 loops=1)\n            -> Covering index range scan on c using ix_carts_created_status over ('2026-11-01 06:00:00' <= created_at < '2026-12-01 06:00:00')  (cost=11196 rows=55500) (actual time=0.272..3.03 rows=28989 loops=1)\n        -> Single-row covering index lookup on o using uq_orders_cart (cart_id=c.cart_id)  (cost=0.25 rows=1) (actual time=705e-6..713e-6 rows=0.387 loops=28989)\n",
+    "plan": "-> Aggregate: count(0), sum((o.order_id is null)), count(0), sum((o.order_id is null)), sum(((o.order_id is null) and (c.`status` = 'abandoned'))), sum(((o.order_id is null) and (c.`status` = 'active')))  (cost=36171 rows=1) (actual time=31.6..31.6 rows=1 loops=1)\n    -> Nested loop left join  (cost=30621 rows=55500) (actual time=0.258..27.4 rows=28989 loops=1)\n        -> Filter: ((c.created_at >= TIMESTAMP'2026-11-01 06:00:00') and (c.created_at < TIMESTAMP'2026-12-01 06:00:00'))  (cost=11196 rows=55500) (actual time=0.253..4.75 rows=28989 loops=1)\n            -> Covering index range scan on c using ix_carts_created_status over ('2026-11-01 06:00:00' <= created_at < '2026-12-01 06:00:00')  (cost=11196 rows=55500) (actual time=0.252..2.97 rows=28989 loops=1)\n        -> Single-row covering index lookup on o using uq_orders_cart (cart_id=c.cart_id)  (cost=0.25 rows=1) (actual time=690e-6..696e-6 rows=0.387 loops=28989)\n",
     "answer_sha1": "d9400e67bf3f"
   },
   "Q12": {
     "description": "top 3 bought with headphones",
     "store": "Neo4j",
-    "median_ms": 125.8,
+    "median_ms": 54.2,
     "rows": 3,
     "plan": {
       "db_hits": 616864,
@@ -171,31 +171,31 @@
   "Q12-mysql": {
     "description": "Q12 as SQL",
     "store": "MySQL",
-    "median_ms": 120.0,
+    "median_ms": 110.1,
     "rows": 3,
-    "plan": "-> Limit: 3 row(s)  (actual time=156..156 rows=3 loops=1)\n    -> Sort: orders_with_headphones DESC, oi.product_id, limit input to 3 row(s) per chunk  (actual time=156..156 rows=3 loops=1)\n        -> Stream results  (actual time=154..156 rows=1112 loops=1)\n            -> Group aggregate: count(distinct order_items.order_id)  (actual time=154..156 rows=1112 loops=1)\n                -> Sort: oi.product_id  (actual time=154..155 rows=11024 loops=1)\n                    -> Stream results  (cost=34764 rows=13404) (actual time=0.102..151 rows=11024 loops=1)\n                        -> Remove duplicate (o, oi) rows using temporary table (weedout)  (cost=34764 rows=13404) (actual time=0.101..149 rows=11024 loops=1)\n                            -> Nested loop inner join  (cost=34764 rows=13404) (actual time=0.0993..144 rows=12574 loops=1)\n                                -> Nested loop inner join  (cost=29898 rows=13900) (actual time=0.0975..128 rows=34596 loops=1)\n                                    -> Nested loop inner join  (cost=25033 rows=13900) (actual time=0.0965..113 rows=34596 loops=1)\n                                        -> Nested loop inner join  (cost=20168 rows=13900) (actual time=0.0952..97 rows=34596 loops=1)\n                                            -> Nested loop inner join  (cost=15303 rows=9324) (actual time=0.0909..50.9 rows=19346 loops=1)\n                                                -> Nested loop inner join  (cost=8776 rows=18649) (actual time=0.0886..25 rows=19836 loops=1)\n                                                    -> Nested loop inner join  (cost=2249 rows=534) (actual time=0.03..1.7 rows=500 loops=1)\n                                                        -> Covering index scan on p2 using fk_products_category  (cost=504 rows=4985) (actual time=0.0258..0.387 rows=5000 loops=1)\n                                                        -> Filter: (c2.parent_id = '1')  (cost=0.25 rows=0.107) (actual time=196e-6..201e-6 rows=0.1 loops=5000)\n                                                            -> Single-row index lookup on c2 using PRIMARY (category_id=p2.category_id)  (cost=0.25 rows=1) (actual time=79.2e-6..96.9e-6 rows=1 loops=5000)\n                                                    -> Index lookup on oi2 using fk_oi_product (product_id=p2.product_id)  (cost=8.74 rows=34.9) (actual time=0.0147..0.0444 rows=39.7 loops=500)\n                                                -> Filter: (o.`status` in ('paid','shipped','delivered','partially_returned','returned'))  (cost=0.25 rows=0.5) (actual time=0.00113..0.0012 rows=0.975 loops=19836)\n                                                    -> Single-row index lookup on o using PRIMARY (order_id=oi2.order_id)  (cost=0.25 rows=1) (actual time=906e-6..933e-6 rows=1 loops=19836)\n                                            -> Index lookup on oi using fk_oi_order (order_id=oi2.order_id)  (cost=0.373 rows=1.49) (actual time=0.00187..0.00221 rows=1.79 loops=19346)\n                                        -> Single-row index lookup on p using PRIMARY (product_id=oi.product_id)  (cost=0.25 rows=1) (actual time=320e-6..338e-6 rows=1 loops=34596)\n                                    -> Filter: (c.parent_id is not null)  (cost=0.25 rows=1) (actual time=270e-6..333e-6 rows=1 loops=34596)\n                                        -> Single-row index lookup on c using PRIMARY (category_id=p.category_id)  (cost=0.25 rows=1) (actual time=188e-6..206e-6 rows=1 loops=34596)\n                                -> Filter: (top.slug <> 'headphones')  (cost=0.25 rows=0.964) (actual time=328e-6..360e-6 rows=0.363 loops=34596)\n                                    -> Single-row index lookup on top using PRIMARY (category_id=c.parent_id)  (cost=0.25 rows=1) (actual time=174e-6..195e-6 rows=1 loops=34596)\n",
+    "plan": "-> Limit: 3 row(s)  (actual time=161..161 rows=3 loops=1)\n    -> Sort: orders_with_headphones DESC, oi.product_id, limit input to 3 row(s) per chunk  (actual time=161..161 rows=3 loops=1)\n        -> Stream results  (actual time=160..161 rows=1112 loops=1)\n            -> Group aggregate: count(distinct order_items.order_id)  (actual time=160..161 rows=1112 loops=1)\n                -> Sort: oi.product_id  (actual time=160..160 rows=11024 loops=1)\n                    -> Stream results  (cost=34764 rows=13404) (actual time=0.0905..156 rows=11024 loops=1)\n                        -> Remove duplicate (o, oi) rows using temporary table (weedout)  (cost=34764 rows=13404) (actual time=0.0891..154 rows=11024 loops=1)\n                            -> Nested loop inner join  (cost=34764 rows=13404) (actual time=0.0876..147 rows=12574 loops=1)\n                                -> Nested loop inner join  (cost=29898 rows=13900) (actual time=0.0862..132 rows=34596 loops=1)\n                                    -> Nested loop inner join  (cost=25033 rows=13900) (actual time=0.0852..115 rows=34596 loops=1)\n                                        -> Nested loop inner join  (cost=20168 rows=13900) (actual time=0.0839..100 rows=34596 loops=1)\n                                            -> Nested loop inner join  (cost=15303 rows=9324) (actual time=0.0804..51.4 rows=19346 loops=1)\n                                                -> Nested loop inner join  (cost=8776 rows=18649) (actual time=0.0779..26.1 rows=19836 loops=1)\n                                                    -> Nested loop inner join  (cost=2249 rows=534) (actual time=0.0339..2.08 rows=500 loops=1)\n                                                        -> Covering index scan on p2 using fk_products_category  (cost=504 rows=4985) (actual time=0.0285..0.463 rows=5000 loops=1)\n                                                        -> Filter: (c2.parent_id = '1')  (cost=0.25 rows=0.107) (actual time=253e-6..259e-6 rows=0.1 loops=5000)\n                                                            -> Single-row index lookup on c2 using PRIMARY (category_id=p2.category_id)  (cost=0.25 rows=1) (actual time=60.8e-6..114e-6 rows=1 loops=5000)\n                                                    -> Index lookup on oi2 using fk_oi_product (product_id=p2.product_id)  (cost=8.74 rows=34.9) (actual time=0.0172..0.0463 rows=39.7 loops=500)\n                                                -> Filter: (o.`status` in ('paid','shipped','delivered','partially_returned','returned'))  (cost=0.25 rows=0.5) (actual time=0.00111..0.00117 rows=0.975 loops=19836)\n                                                    -> Single-row index lookup on o using PRIMARY (order_id=oi2.order_id)  (cost=0.25 rows=1) (actual time=918e-6..936e-6 rows=1 loops=19836)\n                                            -> Index lookup on oi using fk_oi_order (order_id=oi2.order_id)  (cost=0.373 rows=1.49) (actual time=0.00202..0.0024 rows=1.79 loops=19346)\n                                        -> Single-row index lookup on p using PRIMARY (product_id=oi.product_id)  (cost=0.25 rows=1) (actual time=308e-6..327e-6 rows=1 loops=34596)\n                                    -> Filter: (c.parent_id is not null)  (cost=0.25 rows=1) (actual time=294e-6..355e-6 rows=1 loops=34596)\n                                        -> Single-row index lookup on c using PRIMARY (category_id=p.category_id)  (cost=0.25 rows=1) (actual time=205e-6..224e-6 rows=1 loops=34596)\n                                -> Filter: (top.slug <> 'headphones')  (cost=0.25 rows=0.964) (actual time=335e-6..356e-6 rows=0.363 loops=34596)\n                                    -> Single-row index lookup on top using PRIMARY (category_id=c.parent_id)  (cost=0.25 rows=1) (actual time=187e-6..209e-6 rows=1 loops=34596)\n",
     "answer_sha1": "87d886cf0c87"
   },
   "Q13": {
     "description": "days since last purchase + order count per user",
     "store": "MySQL",
-    "median_ms": 146.0,
+    "median_ms": 148.8,
     "rows": 10000,
-    "plan": "-> Sort: u.user_id, u.first_name, u.last_name  (actual time=107..107 rows=10000 loops=1)\n    -> Table scan on <temporary>  (actual time=103..104 rows=10000 loops=1)\n        -> Aggregate using temporary table  (actual time=103..103 rows=10000 loops=1)\n            -> Nested loop left join  (cost=21810 rows=106764) (actual time=0.0537..24.5 rows=100710 loops=1)\n                -> Table scan on u  (cost=1034 rows=9940) (actual time=0.0389..1.42 rows=10000 loops=1)\n                -> Covering index lookup on o using ix_orders_user_status_placed (user_id=u.user_id)  (cost=1.02 rows=10.7) (actual time=0.00103..0.00185 rows=10 loops=10000)\n",
+    "plan": "-> Sort: u.user_id, u.first_name, u.last_name  (actual time=104..104 rows=10000 loops=1)\n    -> Table scan on <temporary>  (actual time=100..102 rows=10000 loops=1)\n        -> Aggregate using temporary table  (actual time=100..100 rows=10000 loops=1)\n            -> Nested loop left join  (cost=21063 rows=102085) (actual time=0.0423..23.8 rows=100710 loops=1)\n                -> Table scan on u  (cost=1010 rows=9693) (actual time=0.0302..1.42 rows=10000 loops=1)\n                -> Covering index lookup on o using ix_orders_user_status_placed (user_id=u.user_id)  (cost=1.02 rows=10.5) (actual time=987e-6..0.00177 rows=10 loops=10000)\n",
     "answer_sha1": "95deb982ac8e"
   },
   "Q13-denorm": {
-    "description": "Q13 from users.order_count / last_order_at",
+    "description": "Q13 from users.order_count / last_purchase_at",
     "store": "MySQL",
-    "median_ms": 35.2,
+    "median_ms": 34.2,
     "rows": 10000,
-    "plan": "-> Index scan on users using PRIMARY  (cost=1034 rows=9940) (actual time=0.0417..1.33 rows=10000 loops=1)\n",
-    "answer_sha1": "c3b20ae49e78"
+    "plan": "-> Index scan on users using PRIMARY  (cost=1010 rows=9693) (actual time=0.0451..1.31 rows=10000 loops=1)\n",
+    "answer_sha1": "95deb982ac8e"
   },
   "Q12-opt": {
     "description": "Q12 using Product.top_category",
     "store": "Neo4j",
-    "median_ms": 34.7,
+    "median_ms": 30.0,
     "rows": 3,
     "plan": {
       "db_hits": 170519,
