@@ -2,7 +2,7 @@
 
 This repository contains Part 1 of the project: the design of the database backend for the
 e-commerce platform in Sarah's story, using four databases, each for the work it fits best.
-The design is explained in the report `docs/Part1_Database_Design.docx` (PDF copy alongside).
+The design, the queries, the data generation and the performance evaluation are explained in the report `docs/Project_Report.docx` (PDF copy alongside).
 
 ## Databases and products
 
@@ -19,12 +19,15 @@ The same identifiers (user_id, product_id, variant_id, order_id, cart_id, catego
 
 | Part 1 item | File |
 |---|---|
-| Database choice per feature, approach comparisons, session management, denormalization, challenges (incl. payment security), in-memory storage, behavior tracking, graph discussion | `docs/Part1_Database_Design.docx` |
+| Database choice per feature, approach comparisons, session management, denormalization, challenges (incl. payment security), in-memory storage, behavior tracking, graph discussion | `docs/Project_Report.docx` (section 2) |
 | ERD (crow's foot notation) | `docs/img/erd.png`, `docs/img/erd.svg` |
 | Data flow diagram | `docs/img/dataflow.png`, `docs/img/dataflow.svg` |
 | Graph model diagram | `docs/img/graph_model.png`, `docs/img/graph_model.svg` |
 | Relational schema (SQL DDL, 22 tables) | `mysql/schema.sql` |
 | Revision log | `docs/Revision_Log.docx` |
+| Part 2 queries and results | `queries/`, report section 3 |
+| Part 3 data generation and requirement checks | `generator/`, `performance/data_check.txt`, report section 4 |
+| Part 3 performance evaluation (median-of-3 runtimes, plans, optimizations) | `performance/`, report section 5 |
 | Document structures (MongoDB validators and integrity indexes) | `mongodb/collections.js` (runnable), generated from `mongodb/validators.json` |
 | Key-value structures (Redis key patterns, types, TTLs, commands) | `redis/key_design.md`, `redis/cart_refresh.lua` (stale-write guard for carts) |
 | Graph model (Neo4j) | `graph/constraints.cypher`, `graph/model.cypher` (nodes, relationships, load statements) |
@@ -143,3 +146,36 @@ Definitions used by the queries:
 - Q7 counts both line items (distinct variants) and units (sum of quantities).
 - Q11 counts a cart as converted when an order references it (`orders.cart_id`); carts still active are reported separately.
 - Q12 counts distinct orders and leaves out other headphones, so the answer is what people buy *with* headphones.
+
+### 4. Indexes and performance measurements
+
+The performance indexes are not in `mysql/schema.sql` or `mongodb/collections.js`: they are created by `performance/optimize.py`, so the baseline can be measured without them. After loading the data, run:
+
+```bash
+python -m performance.optimize show        # print every index and the task it serves
+python -m performance.optimize apply       # create them (MySQL, MongoDB, Neo4j top_category for Q12-opt)
+python -m performance.optimize drop        # remove them again
+```
+
+To repeat the before/after measurement (all timings in the report come from one machine and one session):
+
+```bash
+python -m performance.optimize drop
+python -m performance.benchmark before     # median of 3 per task + execution plan -> timings_before.json
+python -m performance.optimize apply
+python -m performance.benchmark after      # -> timings_after.json
+python -m performance.compare              # -> comparison.md (speed-up, same answer, plan before/after)
+```
+
+| Index | Store | Tasks |
+|---|---|---|
+| `events {user_id, type, ts}` | MongoDB | Q2 (event log), Q6 |
+| `events {type, product_id}` | MongoDB | Q5 (covered) |
+| `products {category.path, product_id}` | MongoDB | Q1, Q4 |
+| `inventory (quantity_available)` | MySQL | Q3 |
+| `carts (status, updated_at)` | MySQL | Q7 (MySQL copy) |
+| `carts (created_at, status)` | MySQL | Q11 (covering) |
+| `orders (user_id, status, placed_at)` | MySQL | Q13, Q10 |
+| `Product.top_category` property + index | Neo4j | Q12-opt (optional rewrite of Q12) |
+
+A database loaded before the `users.last_purchase_at` change needs `python -m performance.migrate_last_purchase` once.
