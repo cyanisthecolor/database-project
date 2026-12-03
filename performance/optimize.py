@@ -11,6 +11,8 @@ MYSQL_INDEXES = [
     ("orders", "ix_orders_user_status_placed", "(user_id, status, placed_at)", "Q13, Q10"),
 ]
 
+FK_FALLBACK = {"ix_orders_user_status_placed": "CREATE INDEX fk_orders_user ON orders (user_id)"}
+
 # (collection, keys, index name, tasks)
 MONGO_INDEXES = [
     ("events", [("user_id", 1), ("type", 1), ("ts", -1)], "ix_events_user_type_ts", "Q2 (event log), Q6"),
@@ -45,6 +47,9 @@ def mysql(action):
             for (table, name, _, _), sql in zip(MYSQL_INDEXES, mysql_statements(action)):
                 present = (table, name) in existing
                 if (action == "apply") != present:
+                    if action == "drop" and name in FK_FALLBACK and (table, "fk_orders_user") not in existing:
+                        cur.execute(FK_FALLBACK[name])
+                        print("  MySQL  ", FK_FALLBACK[name])
                     cur.execute(sql)
                     print("  MySQL  ", sql)
             for table in {t for t, _, _, _ in MYSQL_INDEXES}:

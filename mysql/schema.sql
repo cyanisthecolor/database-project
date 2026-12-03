@@ -27,9 +27,11 @@ CREATE TABLE users (
     timezone        VARCHAR(40)       NOT NULL DEFAULT 'UTC',
     created_at      DATETIME          NOT NULL,
     -- Denormalized order statistics (see report section 1.5).
-    -- Maintained by trg_orders_after_insert; recomputable from orders.
-    order_count     INT UNSIGNED      NOT NULL DEFAULT 0,
-    last_order_at   DATETIME          NULL,
+    -- order_count counts every order; last_purchase_at is the newest order in a purchase status
+    -- (paid, shipped, delivered, partially_returned, returned), so cancelled or pending orders
+    -- never count as a purchase. Maintained by the two triggers on orders; recomputable from orders.
+    order_count      INT UNSIGNED      NOT NULL DEFAULT 0,
+    last_purchase_at DATETIME          NULL,
     PRIMARY KEY (user_id),
     UNIQUE KEY uq_users_email (email)
 ) ENGINE=InnoDB;
@@ -349,8 +351,8 @@ CREATE TABLE outbox_events (
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- Trigger maintaining the denormalized users.order_count / last_order_at
--- (bulk loads disable it and recompute once; see generator/commerce.py)
+-- Triggers maintaining the denormalized users.order_count / last_purchase_at
+-- (bulk loads disable them and recompute once; see generator/commerce.py)
 -- ---------------------------------------------------------------------
 DELIMITER //
 CREATE TRIGGER trg_orders_after_insert
@@ -359,13 +361,30 @@ FOR EACH ROW
 BEGIN
     IF @disable_triggers IS NULL THEN
         UPDATE users
-           SET order_count   = order_count + 1,
-               last_order_at = GREATEST(COALESCE(last_order_at, NEW.placed_at), NEW.placed_at)
+           SET order_count      = order_count + 1,
+               last_purchase_at = IF(NEW.status IN ('paid', 'shipped', 'delivered', 'partially_returned', 'returned'),
+                                     GREATEST(COALESCE(last_purchase_at, NEW.placed_at), NEW.placed_at),
+                                     last_purchase_at)
          WHERE user_id = NEW.user_id;
         INSERT INTO outbox_events (aggregate_type, aggregate_id, event_type, payload)
         VALUES ('order', NEW.order_id, 'OrderPlaced',
                 JSON_OBJECT('order_id', NEW.order_id, 'user_id', NEW.user_id,
                             'placed_at', NEW.placed_at, 'total', NEW.total_amount));
+    END IF;
+END//
+
+-- A status change can turn an order into a purchase (pending -> paid) or take one away
+-- (paid -> cancelled), so the user's last purchase is recomputed from their purchase orders.
+CREATE TRIGGER trg_orders_after_status_change
+AFTER UPDATE ON orders
+FOR EACH ROW
+BEGIN
+    IF @disable_triggers IS NULL AND NOT (OLD.status <=> NEW.status) THEN
+        UPDATE users
+           SET last_purchase_at = (SELECT MAX(placed_at) FROM orders
+                                    WHERE user_id = NEW.user_id
+                                      AND status IN ('paid', 'shipped', 'delivered', 'partially_returned', 'returned'))
+         WHERE user_id = NEW.user_id;
     END IF;
 END//
 DELIMITER ;

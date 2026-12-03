@@ -16,7 +16,7 @@ from decimal import Decimal
 from itertools import accumulate
 from pathlib import Path
 
-from shared.config import (CATEGORIES, DEVICES, HISTORY_DAYS, RANDOM_ID_START, RANDOM_ORDER_COUNT,
+from shared.config import (CATEGORIES, DEVICES, HISTORY_DAYS, PURCHASE_STATUSES, RANDOM_ID_START, RANDOM_ORDER_COUNT,
                            RETURN_POLICIES, SARAH_USER_ID, SEED, SEED_OFFSETS, SHIPPING_OPTIONS,
                            TAX_RATES, USER_ID_MAX, UTC, as_of_now, category_of, local_dt,
                            product_of_variant)
@@ -29,6 +29,13 @@ NOW = as_of_now()                       # aware UTC; start of the dataset day (C
 ABANDONED_CARTS = 150_000               # carts that never became an order
 ACTIVE_CART_SHARE = 0.04                # share of random users with an open cart
 RETURN_RATE = 0.07                      # share of delivered orders with a return
+PURCHASED_SQL = ", ".join(f"'{s}'" for s in PURCHASE_STATUSES)     # constants, not user input
+RECOMPUTE_USER_ORDER_STATS = f"""
+UPDATE users u
+LEFT JOIN (SELECT user_id, COUNT(*) AS n,
+                  MAX(CASE WHEN status IN ({PURCHASED_SQL}) THEN placed_at END) AS last_purchase
+           FROM orders GROUP BY user_id) o ON o.user_id = u.user_id
+SET u.order_count = COALESCE(o.n, 0), u.last_purchase_at = o.last_purchase"""
 CHECKOUT_GAP = timedelta(minutes=2)    # last add_to_cart is at least this long before the order
 CART_LUA = Path(__file__).resolve().parent.parent / "redis" / "cart_refresh.lua"
 
@@ -497,10 +504,7 @@ def load_mysql(data):
                 rows = data.rows[t]
                 for i in range(0, len(rows), 5000):
                     cur.executemany(sql, rows[i:i + 5000])
-            cur.execute("""UPDATE users u
-                           LEFT JOIN (SELECT user_id, COUNT(*) AS n, MAX(placed_at) AS last_at
-                                      FROM orders GROUP BY user_id) o ON o.user_id = u.user_id
-                           SET u.order_count = COALESCE(o.n, 0), u.last_order_at = o.last_at""")
+            cur.execute(RECOMPUTE_USER_ORDER_STATS)
             cur.execute("SET @disable_triggers = NULL")
         conn.commit()
     finally:

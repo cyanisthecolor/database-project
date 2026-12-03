@@ -17,8 +17,8 @@ Q13_DENORM_SQL = """
 SELECT user_id,
        CONCAT(first_name, ' ', last_name)  AS name,
        order_count                         AS total_orders,
-       last_order_at                       AS last_purchase_at,
-       DATEDIFF(%s, last_order_at)         AS days_since_last_purchase
+       last_purchase_at                    AS last_purchase_at,
+       DATEDIFF(%s, last_purchase_at)      AS days_since_last_purchase
 FROM users
 ORDER BY user_id
 """
@@ -100,7 +100,7 @@ def tasks(db, r, conn, driver, now):
          lambda: mysql_plan(conn, B.Q12_SQL)),
         ("Q13", "days since last purchase + order count per user", "MySQL",
          lambda: B.rows(conn, B.Q13_SQL, (now_utc,)), lambda: mysql_plan(conn, B.Q13_SQL, (now_utc,))),
-        ("Q13-denorm", "Q13 from users.order_count / last_order_at", "MySQL",
+        ("Q13-denorm", "Q13 from users.order_count / last_purchase_at", "MySQL",
          lambda: B.rows(conn, Q13_DENORM_SQL, (now_utc,)), lambda: mysql_plan(conn, Q13_DENORM_SQL, (now_utc,))),
     ]
     if has_top_category(driver):
