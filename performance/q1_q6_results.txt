@@ -1,22 +1,22 @@
 ﻿'now' = 2026-12-01T06:00:00+00:00 (start of ECOM_AS_OF day)
 
-=== Q1 fashion products with attributes: 2000 products  (median of 3: 31.7 ms)
+=== Q1 fashion products with attributes: 2000 products  (median of 3: 26.8 ms)
     {"product_id": 501, "name": "Weekend Linen Pleated Skirt", "category": {"slug": "bottoms"}, "brand": {"name": "Odessa"}, "attributes": {"material": "70% linen", "fit": "oversized", "care_instructions": ["Tumble dry low", "Machine wash cold"]}, "variants": [{"sku": "SKU-50101", "size": "S", "color": "mustard", "color_family": "yellow"}, {"sku": "SKU-50102", "size": "M", "color": "mustard", "color_family": "yellow"}, {"sku": "SKU-50103", "size": "L", "color": "mustard", "color_family": "yellow"}, {"sku": "SKU-50104", "size": "XL", "color": "mustard", "color_family": "yellow"}, {"sku": "SKU-50105", "size": "S", "color": "aqua blue", "color_family": "blue"}, {"sku": "SKU-50106", "size": "M", "color": "aqua blue", "color_family": "blue"}, {"sku": "SKU-50107", "size": "L", "color": "aqua blue", "color_family": "blue"}, {"sku": "SKU-50108", "size": "XL", "color": "aqua blue", "color_family": "blue"}, {"sku": "SKU-50109", "size": "S", "color": "sand", "color_family": "beige"}, {"sku": "SKU-50110", "size": "M", "color": "sand", "color_family": "beige"}, {"sku": "SKU-50111", "size": "L", "color": "sand", "color_family": "beige"}, {"sku": "SKU-50112", "size": "XL", "color": "sand", "color_family": "beige"}, {"sku": "SKU-50113", "size": "S", "color": "navy", "color_family": "blue"}, {"sku": "SKU-50114", "size": "M", "color": "navy", "color_family": "blue"}, {"sku": "SKU-50115", "size": "L", "color": "navy", "color_family": "blue"}, {"sku": "SKU-50116", "size": "XL", "color": "navy", "color_family": "blue"}]}
     {"product_id": 502, "name": "Tailored Cotton Denim Jacket", "category": {"slug": "outerwear"}, "brand": {"name": "Juniper & Ash"}, "attributes": {"material": "100% cotton", "fit": "regular", "care_instructions": ["Machine wash cold", "Hand wash"]}, "variants": [{"sku": "SKU-50201", "size": "S", "color": "tan", "color_family": "brown"}, {"sku": "SKU-50202", "size": "M", "color": "tan", "color_family": "brown"}, {"sku": "SKU-50203", "size": "L", "color": "tan", "color_family": "brown"}, {"sku": "SKU-50204", "size": "XL", "color": "tan", "color_family": "brown"}, {"sku": "SKU-50205", "size": "S", "color": "lavender", "color_family": "purple"}, {"sku": "SKU-50206", "size": "M", "color": "lavender", "color_family": "purple"}, {"sku": "SKU-50207", "size": "L", "color": "lavender", "color_family": "purple"}, {"sku": "SKU-50208", "size": "XL", "color": "lavender", "color_family": "purple"}, {"sku": "SKU-50209", "size": "S", "color": "oat", "color_family": "beige"}, {"sku": "SKU-50210", "size": "M", "color": "oat", "color_family": "beige"}, {"sku": "SKU-50211", "size": "L", "color": "oat", "color_family": "beige"}, {"sku": "SKU-50212", "size": "XL", "color": "oat", "color_family": "beige"}, {"sku": "SKU-50213", "size": "S", "color": "crimson", "color_family": "red"}, {"sku": "SKU-50214", "size": "M", "color": "crimson", "color_family": "red"}, {"sku": "SKU-50215", "size": "L", "color": "crimson", "color_family": "red"}, {"sku": "SKU-50216", "size": "XL", "color": "crimson", "color_family": "red"}]}
     {"product_id": 503, "name": "Weekend Denim Pleated Skirt", "category": {"slug": "bottoms"}, "brand": {"name": "Coastline"}, "attributes": {"material": "95% denim", "fit": "oversized", "care_instructions": ["Machine wash cold", "Dry clean only"]}, "variants": [{"sku": "SKU-50301", "size": "M", "color": "chocolate", "color_family": "brown"}, {"sku": "SKU-50302", "size": "L", "color": "chocolate", "color_family": "brown"}, {"sku": "SKU-50303", "size": "XL", "color": "chocolate", "color_family": "brown"}, {"sku": "SKU-50304", "size": "XXL", "color": "chocolate", "color_family": "brown"}, {"sku": "SKU-50305", "size": "M", "color": "olive", "color_family": "green"}, {"sku": "SKU-50306", "size": "L", "color": "olive", "color_family": "green"}, {"sku": "SKU-50307", "size": "XL", "color": "olive", "color_family": "green"}, {"sku": "SKU-50308", "size": "XXL", "color": "olive", "color_family": "green"}, {"sku": "SKU-50309", "size": "M", "color": "midnight black", "color_family": "black"}, {"sku": "SKU-50310", "size": "L", "color": "midnight black", "color_family": "black"}, {"sku": "SKU-50311", "size": "XL", "color": "midnight black", "color_family": "black"}, {"sku": "SKU-50312", "size": "XXL", "color": "midnight black", "color_family": "black"}]}
     ... 1997 more rows
-    plan: {'winning_plan': 'SORT <- PROJECTION_DEFAULT <- COLLSCAN', 'later_stages': [], 'docs_examined': 5000, 'keys_examined': 0, 'returned': 2000, 'time_ms': 6}
+    plan: {'winning_plan': 'SORT <- PROJECTION_DEFAULT <- COLLSCAN', 'later_stages': [], 'docs_examined': 5000, 'keys_examined': 0, 'returned': 2000, 'time_ms': 9}
 
-=== Q2 Sarah's last five viewed products, past 6 months (Redis + MongoDB)  (median of 3: 2.0 ms)
+=== Q2 Sarah's last five viewed products, past 6 months (Redis + MongoDB)  (median of 3: 1.5 ms)
     {"product_id": 2501, "name": "Ripple Glaze Ceramic Vase", "last_viewed_ms": 1796055720000}
     {"product_id": 712, "name": "Cotton Crew T-Shirt", "last_viewed_ms": 1796055300000}
     {"product_id": 101, "name": "AeroSound Pro Wireless ANC Headphones", "last_viewed_ms": 1795694700000}
     {"product_id": 2615, "name": "Cedar Scented Candle", "last_viewed_ms": 1795284600000}
     {"product_id": 4021, "name": "Stoneware Mug Set (4)", "last_viewed_ms": 1795134600000}
-    MongoDB event-log version: 126.5 ms, same answer: True
-    plan: {'winning_plan': 'GROUP <- SORT <- PROJECTION_SIMPLE <- COLLSCAN', 'later_stages': ['$sort', '$lookup', '$project'], 'docs_examined': 560000, 'keys_examined': 0, 'returned': 9, 'time_ms': 154}
+    MongoDB event-log version: 288.6 ms, same answer: True
+    plan: {'winning_plan': 'GROUP <- SORT <- PROJECTION_SIMPLE <- COLLSCAN', 'later_stages': ['$sort', '$lookup', '$project'], 'docs_examined': 1067923, 'keys_examined': 0, 'returned': 9, 'time_ms': 306}
 
-=== Q3 variants with fewer than 5 units available: 1388 variants  (median of 3: 12.1 ms)
+=== Q3 variants with fewer than 5 units available: 1388 variants  (median of 3: 12.3 ms)
     {"product_id": 18, "name": "Pulse Wave 8 On-Ear Headphones", "variant_id": 1801, "sku": "SKU-1801", "size": null, "color": "tan", "quantity_on_hand": 0, "quantity_reserved": 0, "quantity_available": 0}
     {"product_id": 85, "name": "Halcyon Flex 7 In-Ear Monitors", "variant_id": 8501, "sku": "SKU-8501", "size": null, "color": "aqua blue", "quantity_on_hand": 0, "quantity_reserved": 0, "quantity_available": 0}
     {"product_id": 90, "name": "Halcyon Nova 1 Wireless Earbuds", "variant_id": 9001, "sku": "SKU-9001", "size": null, "color": "navy", "quantity_on_hand": 0, "quantity_reserved": 0, "quantity_available": 0}
@@ -28,24 +28,24 @@
     {"product_id": 312, "name": "Halcyon Lite 1 Over-Ear Headphones", "variant_id": 31201, "sku": "SKU-31201", "size": null, "color": "midnight black", "quantity_on_hand": 0, "quantity_reserved": 0, "quantity_available": 0}
     {"product_id": 360, "name": "Sonora Wave 4 In-Ear Monitors", "variant_id": 36003, "sku": "SKU-36003", "size": null, "color": "oat", "quantity_on_hand": 0, "quantity_reserved": 0, "quantity_available": 0}
     ... 1378 more rows
--> Sort: i.quantity_available, v.variant_id  (actual time=5.8..5.86 rows=1388 loops=1)
-    -> Stream results  (cost=7753 rows=7729) (actual time=0.155..5.6 rows=1388 loops=1)
-        -> Nested loop inner join  (cost=7753 rows=7729) (actual time=0.153..5.29 rows=1388 loops=1)
-            -> Nested loop inner join  (cost=5048 rows=7729) (actual time=0.15..4.61 rows=1388 loops=1)
-                -> Filter: (i.quantity_available < 5)  (cost=2343 rows=7729) (actual time=0.141..3.28 rows=1388 loops=1)
-                    -> Table scan on i  (cost=2343 rows=23188) (actual time=0.137..2.4 rows=22895 loops=1)
-                -> Single-row index lookup on v using PRIMARY (variant_id=i.variant_id)  (cost=0.25 rows=1) (actual time=838e-6..856e-6 rows=1 loops=1388)
-            -> Single-row index lookup on p using PRIMARY (product_id=v.product_id)  (cost=0.25 rows=1) (actual time=368e-6..387e-6 rows=1 loops=1388)
+-> Sort: i.quantity_available, v.variant_id  (actual time=7.12..7.17 rows=1388 loops=1)
+    -> Stream results  (cost=7753 rows=7729) (actual time=0.15..6.65 rows=1388 loops=1)
+        -> Nested loop inner join  (cost=7753 rows=7729) (actual time=0.147..6.09 rows=1388 loops=1)
+            -> Nested loop inner join  (cost=5048 rows=7729) (actual time=0.145..5.18 rows=1388 loops=1)
+                -> Filter: (i.quantity_available < 5)  (cost=2343 rows=7729) (actual time=0.138..3.46 rows=1388 loops=1)
+                    -> Table scan on i  (cost=2343 rows=23188) (actual time=0.135..2.83 rows=22895 loops=1)
+                -> Single-row index lookup on v using PRIMARY (variant_id=i.variant_id)  (cost=0.25 rows=1) (actual time=0.00107..0.00112 rows=1 loops=1388)
+            -> Single-row index lookup on p using PRIMARY (product_id=v.product_id)  (cost=0.25 rows=1) (actual time=536e-6..554e-6 rows=1 loops=1388)
 
 
-=== Q4 fashion in blue or size L: 1704 products match, 1698 have one in stock  (median of 3: 81.9 ms)
+=== Q4 fashion in blue or size L: 1704 products match, 1698 have one in stock  (median of 3: 88.9 ms)
     {"product_id": 501, "name": "Weekend Linen Pleated Skirt", "variants": [{"variant_id": 50103, "sku": "SKU-50103", "size": "L", "color": "mustard", "color_family": "yellow", "price": 161.81, "available": 58}, {"variant_id": 50105, "sku": "SKU-50105", "size": "S", "color": "aqua blue", "color_family": "blue", "price": 161.81, "available": 129}, {"variant_id": 50106, "sku": "SKU-50106", "size": "M", "color": "aqua blue", "color_family": "blue", "price": 161.81, "available": 44}, {"variant_id": 50107, "sku": "SKU-50107", "size": "L", "color": "aqua blue", "color_family": "blue", "price": 161.81, "available": 96}, {"variant_id": 50108, "sku": "SKU-50108", "size": "XL", "color": "aqua blue", "color_family": "blue", "price": 161.81, "available": 13}, {"variant_id": 50111, "sku": "SKU-50111", "size": "L", "color": "sand", "color_family": "beige", "price": 161.81, "available": 57}, {"variant_id": 50113, "sku": "SKU-50113", "size": "S", "color": "navy", "color_family": "blue", "price": 161.81, "available": 109}, {"variant_id": 50114, "sku": "SKU-50114", "size": "M", "color": "navy", "color_family": "blue", "price": 161.81, "available": 95}, {"variant_id": 50115, "sku": "SKU-50115", "size": "L", "color": "navy", "color_family": "blue", "price": 161.81, "available": 46}, {"variant_id": 50116, "sku": "SKU-50116", "size": "XL", "color": "navy", "color_family": "blue", "price": 161.81, "available": 23}]}
     {"product_id": 502, "name": "Tailored Cotton Denim Jacket", "variants": [{"variant_id": 50203, "sku": "SKU-50203", "size": "L", "color": "tan", "color_family": "brown", "price": 72.99, "available": 2}, {"variant_id": 50207, "sku": "SKU-50207", "size": "L", "color": "lavender", "color_family": "purple", "price": 72.99, "available": 108}, {"variant_id": 50211, "sku": "SKU-50211", "size": "L", "color": "oat", "color_family": "beige", "price": 72.99, "available": 62}, {"variant_id": 50215, "sku": "SKU-50215", "size": "L", "color": "crimson", "color_family": "red", "price": 72.99, "available": 118}]}
     {"product_id": 503, "name": "Weekend Denim Pleated Skirt", "variants": [{"variant_id": 50302, "sku": "SKU-50302", "size": "L", "color": "chocolate", "color_family": "brown", "price": 107.99, "available": 31}, {"variant_id": 50306, "sku": "SKU-50306", "size": "L", "color": "olive", "color_family": "green", "price": 107.99, "available": 20}, {"variant_id": 50310, "sku": "SKU-50310", "size": "L", "color": "midnight black", "color_family": "black", "price": 107.99, "available": 16}]}
     ... 1695 more rows
-    plan: {'winning_plan': 'PROJECTION_DEFAULT <- COLLSCAN', 'later_stages': ['$sort'], 'docs_examined': 5000, 'keys_examined': 0, 'returned': 1704, 'time_ms': 14}
+    plan: {'winning_plan': 'PROJECTION_DEFAULT <- COLLSCAN', 'later_stages': ['$sort'], 'docs_examined': 5000, 'keys_examined': 0, 'returned': 1704, 'time_ms': 16}
 
-=== Q5 page views per product (MongoDB aggregation): 4953 products  (median of 3: 159.9 ms)
+=== Q5 page views per product (MongoDB aggregation): 4953 products  (median of 3: 321.6 ms)
     {"product_id": 3961, "name": "Shieldly Pro USB-C Charger", "views": 8471}
     {"product_id": 471, "name": "Sonora Echo 9 Wireless Earbuds", "views": 8283}
     {"product_id": 4374, "name": "Classic Dutch Oven", "views": 8207}
@@ -57,11 +57,11 @@
     {"product_id": 4425, "name": "Artisan Cast Iron Skillet", "views": 3963}
     {"product_id": 4742, "name": "The Long Harbor (Hardcover)", "views": 3836}
     ... 4943 more rows
-    Redis product:views version: 17.2 ms, same counts: True
-    plan: {'winning_plan': 'GROUP <- COLLSCAN', 'later_stages': ['$sort'], 'docs_examined': 560000, 'keys_examined': 0, 'returned': 4953, 'time_ms': 193}
+    Redis product:views version: 19.1 ms, same counts: True
+    plan: {'winning_plan': 'GROUP <- COLLSCAN', 'later_stages': ['$sort'], 'docs_examined': 1067923, 'keys_examined': 0, 'returned': 4953, 'time_ms': 370}
 
-=== Q6 Sarah's searches, past 30 days (12 searches, timezone America/Chicago)  (median of 3: 130.9 ms)
+=== Q6 Sarah's searches, past 30 days (12 searches, timezone America/Chicago)  (median of 3: 291.1 ms)
     by frequency: [('ceramic vase', 2), ('headphones', 2), ('summer dress', 2), ('cotton t-shirt', 1), ('headphones ear pads', 1), ('linen dress', 1), ('noise cancelling headphones', 1), ('scented candle', 1), ('throw pillow', 1)]
     by time of day: [('evening', 4), ('morning', 4), ('afternoon', 2), ('night', 2)]
     term x period: [('ceramic vase', 'evening', 1), ('ceramic vase', 'night', 1), ('cotton t-shirt', 'morning', 1), ('headphones', 'morning', 2), ('headphones ear pads', 'morning', 1), ('linen dress', 'evening', 1), ('noise cancelling headphones', 'afternoon', 1), ('scented candle', 'afternoon', 1), ('summer dress', 'evening', 2), ('throw pillow', 'night', 1)]
-    plan: {'winning_plan': 'PROJECTION_DEFAULT <- COLLSCAN', 'later_stages': ['$project', '$facet'], 'docs_examined': 560000, 'keys_examined': 0, 'returned': 12, 'time_ms': 246}
+    plan: {'winning_plan': 'PROJECTION_DEFAULT <- COLLSCAN', 'later_stages': ['$project', '$facet'], 'docs_examined': 1067923, 'keys_examined': 0, 'returned': 12, 'time_ms': 431}
