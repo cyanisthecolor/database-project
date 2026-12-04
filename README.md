@@ -1,7 +1,6 @@
-# E-commerce platform database backend - Part 1: Database design, Part 2: Fetching data
+# E-commerce platform database backend
 
-This repository contains Part 1 of the project: the design of the database backend for the
-e-commerce platform in Sarah's story, using four databases, each for the work it fits best.
+This repository contains all three parts of the project: the database design (Part 1), the 13 queries (Part 2), and the data generators and performance evaluation (Part 3), for the e-commerce platform in Sarah's story, using four databases, each for the work it fits best.
 The design, the queries, the data generation and the performance evaluation are explained in the report `docs/Project_Report.docx` (PDF copy alongside).
 
 ## Databases and products
@@ -10,14 +9,14 @@ The design, the queries, the data generation and the performance evaluation are 
 |---|---|---|
 | Relational | MySQL 8.0 | users, addresses, payment tokens, product variants and stock, carts (durable copy), orders, payments, shipments, returns, refunds |
 | Document | MongoDB 7.0 | product catalog with category-specific attributes; behavior events (views, searches, clicks, cart actions) |
-| Key-value | Redis 7/8 | sessions, live cross-device carts, stock counters, page-view counters, recently viewed products, product-card cache |
-| Graph | Neo4j 5 | users, orders, products, categories and brands for co-purchase and recommendation queries |
+| Key-value | Redis 7.2 | sessions, live cross-device carts, stock counters, page-view counters, recently viewed products, product-card cache |
+| Graph | Neo4j 5.26 (Community) | users, orders, products, categories and brands for co-purchase and recommendation queries |
 
 The same identifiers (user_id, product_id, variant_id, order_id, cart_id, category_id) are used in all four databases.
 
 ## Contents
 
-| Part 1 item | File |
+| Item | File |
 |---|---|
 | Database choice per feature, approach comparisons, session management, denormalization, challenges (incl. payment security), in-memory storage, behavior tracking, graph discussion | `docs/Project_Report.docx` (section 2) |
 | ERD (crow's foot notation) | `docs/img/erd.png`, `docs/img/erd.svg` |
@@ -39,7 +38,7 @@ The same identifiers (user_id, product_id, variant_id, order_id, cart_id, catego
 mysql -u root -p < mysql/schema.sql
 ```
 Creates the `ecommerce` database: 22 tables with primary/foreign/unique keys, CHECK constraints,
-the outbox table, the trigger that keeps `users.order_count` / `users.last_purchase_at` up to date, and:
+the outbox table, the two triggers that keep users.order_count / users.last_purchase_at up to date, and:
 - `inventory.quantity_available`, a generated column so low-stock queries can use an index;
 - `carts.revision` and a UNIQUE key on the generated `carts.active_user_id` (one active cart per user);
 - `payments.idempotency_key` (UNIQUE), so a retried charge cannot charge twice;
@@ -62,7 +61,7 @@ digest of the session token, and every cart write goes through `redis/cart_refre
 a write older than the cached revision. Recommended settings: `appendonly yes`,
 `appendfsync everysec`, `maxmemory-policy volatile-lru`.
 
-### Neo4j 5
+### Neo4j 5.26
 ```
 cypher-shell -u neo4j -p <password> < graph/constraints.cypher
 ```
@@ -76,6 +75,8 @@ provider's token, the card brand, the last 4 digits and the expiry date. Payment
 unique idempotency key, and Redis never stores raw session tokens.
 
 ## Running everything locally
+
+Requirements: Docker Desktop and Python 3.10 or newer. On Windows, run the commands in PowerShell from the repo root.
 
 ### 1. Start the databases
 
@@ -106,7 +107,8 @@ python -m generator.events            # 560k view/click/search events, Redis pro
 python -m generator.cart_events       # ~508k add_to_cart / remove_from_cart / checkout_start events from the MySQL carts
 python -m generator.sessions          # Redis login sessions for users active in the past 30 days
 python -m generator.graph             # MySQL -> Neo4j: users, categories, brands, products, purchase orders
-python -m generator.check_data | tee performance/data_check.txt   # checks every Part 3 data requirement
+python -m generator.check_data | tee performance/data_check.txt   # checks every Part 3 data requirement. 
+# In PowerShell, use `python -X utf8 -m generator.check_data | Out-File -Encoding utf8 performance/data_check.txt` instead of `tee`, so the file is saved as UTF-8.
 ```
 
 Run the steps in this order: `events` replaces all of Sarah's events, so `cart_events` must run after it, and `sessions` reads the events. Each step can be re-run on its own and replaces only what it writes.
@@ -161,8 +163,10 @@ To repeat the before/after measurement (all timings in the report come from one 
 
 ```bash
 python -m performance.optimize drop
+python -m performance.benchmark warmup     # brings caches to the same state; result not used
 python -m performance.benchmark before     # median of 3 per task + execution plan -> timings_before.json
 python -m performance.optimize apply
+python -m performance.benchmark warmup
 python -m performance.benchmark after      # -> timings_after.json
 python -m performance.compare              # -> comparison.md (speed-up, same answer, plan before/after)
 ```
