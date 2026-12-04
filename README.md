@@ -171,6 +171,8 @@ python -m performance.benchmark after      # -> timings_after.json
 python -m performance.compare              # -> comparison.md (speed-up, same answer, plan before/after)
 ```
 
+The warm-up runs are recommended when repeating the measurement; the numbers in the report were measured without them (report, section 5.1).
+
 | Index | Store | Tasks |
 |---|---|---|
 | `events {user_id, type, ts}` | MongoDB | Q2 (event log), Q6 |
