@@ -111,16 +111,25 @@ Q5_PIPELINE = [
 ]
 
 
+def with_unviewed(rows, names):
+    """Every product page, so the catalog products that were never viewed are listed last with 0 views."""
+    seen = {x["product_id"] for x in rows}
+    return rows + [{"product_id": pid, "name": name, "views": 0}
+                   for pid, name in sorted(names.items()) if pid not in seen]
+
+
 def q5_mongo(db):
     counts = list(db.events.aggregate(Q5_PIPELINE))
     names = {d["_id"]: d["name"] for d in db.products.find({}, {"name": 1})}
-    return [{"product_id": c["_id"], "name": names.get(c["_id"]), "views": c["views"]} for c in counts]
+    rows = [{"product_id": c["_id"], "name": names.get(c["_id"]), "views": c["views"]} for c in counts]
+    return with_unviewed(rows, names)
 
 
 def q5_redis(db, r):
     counts = r.zrevrange("product:views", 0, -1, withscores=True)
     names = {d["_id"]: d["name"] for d in db.products.find({}, {"name": 1})}
-    return [{"product_id": int(p), "name": names.get(int(p)), "views": int(n)} for p, n in counts]
+    rows = [{"product_id": int(p), "name": names.get(int(p)), "views": int(n)} for p, n in counts]
+    return with_unviewed(rows, names)
 
 
 # ------------------------------------------------------- Q6 (MySQL + MongoDB)
@@ -202,7 +211,9 @@ def main():
 
     if 5 in tasks:
         ms, rows = timed(lambda: q5_mongo(db))
-        header(f"Q5 page views per product (MongoDB aggregation): {len(rows)} products", ms)
+        viewed = sum(1 for x in rows if x["views"])
+        header(f"Q5 page views per product (MongoDB aggregation): {len(rows)} products, "
+               f"{viewed} viewed, {len(rows) - viewed} with 0 views", ms)
         show(rows)
         ms, fast = timed(lambda: q5_redis(db, r))
         same = {x["product_id"]: x["views"] for x in rows} == {x["product_id"]: x["views"] for x in fast}
